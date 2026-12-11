@@ -270,11 +270,19 @@ export const EssenBereich = memo(function EssenBereich({
                 <button
                   type="button"
                   onClick={() => oeffne(m)}
-                  aria-label={`${m.name}, ${formatKcal(m.kcal)} kilokalorien, ändern`}
+                  aria-label={`${m.name}, ${formatKcal(m.kcal)} kilokalorien${m.quelle === 'extern' ? ', externe KI' : ''}, ändern`}
                   className="flex min-h-11 w-full items-center gap-3 px-3.5 text-left transition-colors duration-150 hover:bg-flaeche-hoch/60"
                 >
                   <span className="tnum w-[2.6rem] shrink-0 text-[12px] text-kreide-52">{uhrzeit(m) ?? ''}</span>
-                  <span className="min-w-0 flex-1 truncate text-[14px] text-kreide">{m.name}</span>
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
+                    <span className="min-w-0 truncate text-[14px] text-kreide">{m.name}</span>
+                    {m.quelle === 'extern' && (
+                      // Distinguish externally imported AI estimates from ENI and manual entries.
+                      <span className="shrink-0 rounded-[6px] border border-linie-hell bg-flaeche-hoch px-1.5 py-0.5 text-[10px] font-medium leading-none text-kreide-60">
+                        externe KI
+                      </span>
+                    )}
+                  </span>
                   <span className="tnum shrink-0 text-[14px] font-semibold text-kreide">{formatKcal(m.kcal)}</span>
                 </button>
               )}

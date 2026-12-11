@@ -1,4 +1,16 @@
 import { addDays, fromKey, toKey } from './dates'
+import type { MahlzeitEntwurf } from '../../supabase/functions/_shared/mahlzeitEntwurf.ts'
+
+export {
+  formatKcal,
+  KCAL_MAX,
+  NAME_MAX,
+  PROTEIN_MAX,
+  pruefeEntwurf,
+  type EntwurfFeld,
+  type EntwurfUrteil,
+  type MahlzeitEntwurf,
+} from '../../supabase/functions/_shared/mahlzeitEntwurf.ts'
 
 /**
  * Was jemand gegessen hat, grob geschaetzt.
@@ -15,8 +27,8 @@ import { addDays, fromKey, toKey } from './dates'
  * zaehlt nicht in die Wochenwertung.
  */
 
-/** woher die zahl kommt: ENIs schaetzung, bestaetigt per tipp, oder von hand */
-export type MahlzeitQuelle = 'eni' | 'getippt'
+/** Origin of a meal entry: ENI inside the app, external AI bridge, or manual input. */
+export type MahlzeitQuelle = 'eni' | 'getippt' | 'extern'
 
 export type Mahlzeit = {
   /** uuid vom client. bei ENI fest aus nachricht und stelle: ein zweiter tipp legt nichts doppelt an */
@@ -32,48 +44,12 @@ export type Mahlzeit = {
   erstellt: string
 }
 
-/** was man an einer mahlzeit aendern kann */
-export type MahlzeitEntwurf = Pick<Mahlzeit, 'name' | 'kcal' | 'protein'>
-
-export const NAME_MAX = 80
-/** ein grosses festessen, keine tagesmenge. mehr ist ein vertipper */
-export const KCAL_MAX = 5000
-export const PROTEIN_MAX = 500
+// Keep MahlzeitEntwurf aligned with Mahlzeit fields.
+type _EntwurfAbgleich = MahlzeitEntwurf extends Pick<Mahlzeit, 'name' | 'kcal' | 'protein'> ? true : never
+export type { _EntwurfAbgleich as MahlzeitEntwurfAbgleich }
 
 /** so viele tage vor heute fliessen in den schnitt */
 export const SCHNITT_TAGE = 7
-
-export type EntwurfFeld = 'name' | 'kcal' | 'protein'
-
-export type EntwurfUrteil =
-  | { ok: true; entwurf: MahlzeitEntwurf }
-  /** `feld` sagt dem formular, welches eingabefeld falsch ist */
-  | { ok: false; grund: string; feld: EntwurfFeld }
-
-/**
- * Name, Kalorien und Protein pruefen. Dieselbe Regel fuer ENIs Vorschlag und
- * fuer die Eingabe von Hand, damit eine Karte nie etwas verspricht, was das
- * Formular danach nicht mehr speichern koennte.
- */
-export function pruefeEntwurf(roh: { name: unknown; kcal: unknown; protein?: unknown }): EntwurfUrteil {
-  const name = typeof roh.name === 'string' ? roh.name.trim().replace(/\s+/g, ' ') : ''
-  if (!name) return { ok: false, grund: 'was war es? der name fehlt.', feld: 'name' }
-  if (name.length > NAME_MAX) return { ok: false, grund: `der name hat höchstens ${NAME_MAX} zeichen.`, feld: 'name' }
-  if (typeof roh.kcal !== 'number' || !Number.isFinite(roh.kcal)) {
-    return { ok: false, grund: 'die kalorien sind keine zahl.', feld: 'kcal' }
-  }
-  const kcal = Math.round(roh.kcal)
-  if (kcal < 0 || kcal > KCAL_MAX) return { ok: false, grund: `kalorien gehen von 0 bis ${formatKcal(KCAL_MAX)}.`, feld: 'kcal' }
-  let protein: number | null = null
-  if (roh.protein !== undefined && roh.protein !== null) {
-    if (typeof roh.protein !== 'number' || !Number.isFinite(roh.protein)) {
-      return { ok: false, grund: 'das protein ist keine zahl.', feld: 'protein' }
-    }
-    protein = Math.round(roh.protein)
-    if (protein < 0 || protein > PROTEIN_MAX) return { ok: false, grund: `protein geht von 0 bis ${PROTEIN_MAX} g.`, feld: 'protein' }
-  }
-  return { ok: true, entwurf: { name, kcal, protein } }
-}
 
 /**
  * Eine getippte Zahl lesen: „1050“, „1.050“, „1050 kcal“, „45 g“, „12,5“.
@@ -91,13 +67,6 @@ export function liesZahl(text: string): number | null {
   const mitPunkt = ohneTausender.replace(',', '.')
   if (!/^\d+(\.\d+)?$/.test(mitPunkt)) return null
   return Math.round(Number(mitPunkt))
-}
-
-const GANZ = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 0 })
-
-/** 1050 wird „1.050“ */
-export function formatKcal(kcal: number): string {
-  return GANZ.format(kcal)
 }
 
 /** die mahlzeiten eines tages, in der reihenfolge, in der sie eingetragen wurden */

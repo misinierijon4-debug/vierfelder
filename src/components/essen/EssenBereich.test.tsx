@@ -154,4 +154,24 @@ describe('der essensbereich', () => {
     expect(screen.queryByRole('button', { name: 'foto an ENI' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'essen eintragen' })).toBeInTheDocument()
   })
+
+  it('kennzeichnet extern importierte KI-schaetzungen sichtbar in der liste', async () => {
+    const extern: Mahlzeit = {
+      id: 'ext-1',
+      tag: HEUTE,
+      name: 'Hähnchen-Bowl',
+      kcal: 780,
+      protein: 52,
+      quelle: 'extern',
+      erstellt: '2026-12-11T13:15:00.000Z',
+    }
+    zeige(speicherMit([frueh, extern]), vi.fn())
+    const externZeile = await screen.findByRole('button', {
+      name: 'Hähnchen-Bowl, 780 kilokalorien, externe KI, ändern',
+    })
+    expect(within(externZeile).getByText('externe KI')).toBeInTheDocument()
+    // ENI entries stay unmarked so external AI imports stand out clearly.
+    const eniZeile = screen.getByRole('button', { name: 'Haferflocken, 420 kilokalorien, ändern' })
+    expect(within(eniZeile).queryByText('externe KI')).not.toBeInTheDocument()
+  })
 })

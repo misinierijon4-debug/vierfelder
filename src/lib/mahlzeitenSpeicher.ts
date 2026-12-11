@@ -52,13 +52,15 @@ type Zeile = {
 }
 
 function ausZeile(z: Zeile): Mahlzeit {
+  // Preserve known sources from the database; fall back to manual for unexpected values.
+  const quelle: MahlzeitQuelle = z.quelle === 'eni' || z.quelle === 'extern' ? z.quelle : 'getippt'
   return {
     id: z.id,
     tag: z.tag,
     name: z.name,
     kcal: Number(z.kcal),
     protein: z.protein === null || z.protein === undefined ? null : Number(z.protein),
-    quelle: z.quelle === 'eni' ? 'eni' : 'getippt',
+    quelle,
     erstellt: z.erstellt,
   }
 }
@@ -144,7 +146,7 @@ function istLokaleZeile(wert: unknown): wert is LokaleZeile {
     typeof z.name === 'string' &&
     typeof z.kcal === 'number' && Number.isFinite(z.kcal) &&
     (z.protein === null || (typeof z.protein === 'number' && Number.isFinite(z.protein))) &&
-    (z.quelle === 'eni' || z.quelle === 'getippt') &&
+    (z.quelle === 'eni' || z.quelle === 'getippt' || z.quelle === 'extern') &&
     typeof z.erstellt === 'string'
   )
 }
