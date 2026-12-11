@@ -545,6 +545,28 @@ zwei Fachnamen. Produktiv als `20261006103811_fach_sozialkunde`; danach
 gelesen: beide Fächer `sozialkunde`, beide Klausuren 09:45–11:20, Push für den
 13.10. nennt Sozialkunde mit Uhrzeit.
 
+## Neue Migration `mahlzeiten` (11.12.2026)
+
+Kalorienzähler (Auftrag von erijon, DESIGN.md Abschnitt 51): Foto vom Essen an
+ENI, ENI schätzt Kalorien und Protein und schlägt eine Karte vor, ein Tipp
+trägt ein; im Tracker steht unter dem Gewicht der Abschnitt „essen“. Neue,
+leere Tabelle `mahlzeiten`, keine bestehende Zeile wird geändert. Jede Person
+sieht nur ihre eigenen Mahlzeiten (anders als `gewicht`), anlegen nur mit
+Duellprofil, `erstellt` setzt ein Trigger. Die Datei kommt ohne `drop policy`
+aus.
+
+Lokal geprüft mit `node scripts/check-mahlzeiten-rls.mjs <pglite/dist/index.js>`:
+eigene Zeilen anlegen, ändern, löschen; fremde unsichtbar und unveränderbar;
+keine Übernahme einer fremden `user_id`; Konto ohne Duellprofil darf nicht
+anlegen; `anon` ohne Zugriff; Prüfungen (Name, kcal, Protein, Quelle) und der
+Zeitpunkt greifen.
+
+**Reihenfolge:** Migration, dann `eni` als eine Zeile aus dem gemergten
+`main`-Commit (Karte `essen` im Prompt `AKTIONEN`, Abschnitt Essen in der
+Lage), dann Pages. Eine andere Reihenfolge schadet nicht: Ohne Tabelle blendet
+die App den Abschnitt aus (PGRST205), die Lage sagt „Essen: nicht lesbar“, und
+eine Karte meldet „essen ist in dieser umgebung noch nicht angelegt.“
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien

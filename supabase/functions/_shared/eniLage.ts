@@ -85,6 +85,10 @@ const WOCHEN_GENANNT = 5
 const KLAUSUR_RUECKBLICK_TAGE = 7
 /** so viele kommende Klausuren nennt die Lage je Person */
 const KLAUSUREN_GENANNT = 8
+/** so viele Tage vor heute gehen in den Essensschnitt, wie in der App */
+const ESSEN_TAGE = 7
+/** so viele Mahlzeiten von heute nennt die Lage mit Namen */
+const MAHLZEITEN_GENANNT = 8
 
 function mitVorzeichen(n: number): string {
   return n > 0 ? `+${n}` : String(n)
@@ -179,7 +183,7 @@ export async function baueLage(
       .eq('user_id', [...personen].find(([, name]) => name === person)?.[0] ?? '')
       .order('datum', { ascending: false })
       .limit(6)
-  const [aufenthalte, gewicht, einheiten, schlaf, faecher, notenErijon, notenKoray, ansagen, wochen, klausuren] = await Promise.all([
+  const [aufenthalte, gewicht, einheiten, schlaf, faecher, notenErijon, notenKoray, ansagen, wochen, klausuren, mahlzeiten] = await Promise.all([
     db
     .from('aufenthalte')
     .select('user_id,bereich,ankunft,abgang')
@@ -224,6 +228,14 @@ export async function baueLage(
     .select('user_id,fach_id,art,kurs,datum,beginn,ende,bemerkung')
     .gte('datum', minusTage(tag, KLAUSUR_RUECKBLICK_TAGE))
     .order('datum', { ascending: true }),
+    // Mahlzeiten sind privat: RLS liefert nur die der Person, die gerade
+    // schreibt. Heute und die Tage fuer den Schnitt, wie in der App.
+    db
+    .from('mahlzeiten')
+    .select('user_id,tag,name,kcal,protein,erstellt')
+    .gte('tag', minusTage(tag, ESSEN_TAGE))
+    .order('erstellt', { ascending: true })
+    .limit(300),
   ])
   const noten = {
     data: [...(notenErijon.data ?? []), ...(notenKoray.data ?? [])],
@@ -392,6 +404,50 @@ export async function baueLage(
       return [`${spalte(gross(person), 8)}${kurz(erster.tag)} ${komma(erster.kg, 1)} auf ${kurz(letzter.tag)} ${komma(letzter.kg, 1)}: ${richtung}`]
     })
     if (trend.length) zeilen.push(`Gewichtstrend, erster und letzter Wert der letzten ${TREND_TAGE / 7} Wochen (Schwankungen im Tagesverlauf sind normal, ein Wert ist kein Trend):`, ...trend)
+  }
+  zeilen.push('')
+
+  // essen, grob geschaetzt: heute und der schnitt der tage davor
+  if (mahlzeiten.error) {
+    zeilen.push('Essen: nicht lesbar. Keine Tagessumme und keinen Schnitt nennen; ein Foto schaetzen geht trotzdem.')
+  } else {
+    zeilen.push(`Essen, Kalorien grob geschaetzt aus Fotos und Angaben. Mahlzeiten sind privat: lesbar sind nur die eigenen Eintraege der Person, die gerade schreibt, nie die der anderen.`)
+    const alle = (mahlzeiten.data ?? []).flatMap((zeile) => {
+      const person = wer(zeile.user_id)
+      const kcal = Number(zeile.kcal)
+      if (!person || !Number.isFinite(kcal)) return []
+      const protein = zeile.protein === null || zeile.protein === undefined ? null : Number(zeile.protein)
+      return [{ person, tag: String(zeile.tag), name: String(zeile.name ?? '').replace(/\s+/g, ' ').trim(), kcal, protein }]
+    })
+    let jemand = false
+    for (const person of ['erijon', 'koray'] as const) {
+      const eigene = alle.filter((m) => m.person === person)
+      if (eigene.length === 0) continue
+      jemand = true
+      const heute = eigene.filter((m) => m.tag === tag)
+      const summe = heute.reduce((a, m) => a + m.kcal, 0)
+      const mitProtein = heute.filter((m) => m.protein !== null)
+      const protein = mitProtein.reduce((a, m) => a + (m.protein ?? 0), 0)
+      const genannt = heute.slice(0, MAHLZEITEN_GENANNT).map((m) => `${m.name} ${Math.round(m.kcal)}`)
+      const weitere = heute.length > MAHLZEITEN_GENANNT ? ` und ${heute.length - MAHLZEITEN_GENANNT} weitere` : ''
+      const proteinText = mitProtein.length === 0
+        ? ''
+        : `, ${mitProtein.length < heute.length ? 'mindestens ' : ''}${Math.round(protein)} g Protein`
+      zeilen.push(heute.length === 0
+        ? `${spalte(gross(person), 8)}heute noch nichts eingetragen`
+        : `${spalte(gross(person), 8)}heute etwa ${Math.round(summe)} kcal${proteinText} aus ${heute.length} ${heute.length === 1 ? 'Eintrag' : 'Eintraegen'} (kcal je Eintrag): ${genannt.join(', ')}${weitere}`)
+      const jeTag = new Map<string, number>()
+      for (const m of eigene) {
+        if (m.tag >= tag) continue
+        jeTag.set(m.tag, (jeTag.get(m.tag) ?? 0) + m.kcal)
+      }
+      if (jeTag.size > 0) {
+        const schnitt = Math.round([...jeTag.values()].reduce((a, b) => a + b, 0) / jeTag.size)
+        zeilen.push(`${spalte('', 8)}die ${ESSEN_TAGE} Tage davor: Schnitt etwa ${schnitt} kcal an ${jeTag.size} ${jeTag.size === 1 ? 'Tag' : 'Tagen'} mit Eintraegen`)
+      }
+    }
+    if (!jemand) zeilen.push(`${spalte('', 8)}in den letzten ${ESSEN_TAGE + 1} Tagen nichts eingetragen`)
+    zeilen.push('Die Zahlen sind Schaetzungen, keine Messung: nenne sie ungefaehr. Ein Tag ohne Eintrag heisst nicht, dass nichts gegessen wurde.')
   }
   zeilen.push('')
 

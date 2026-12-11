@@ -259,3 +259,44 @@ describe('Lage: Klausuren', () => {
     expect(await baueLage(dbAus({ faecher }), personen, JETZT)).toContain('Erijon  keine mehr im Plan')
   })
 })
+
+describe('Lage: Essen', () => {
+  const essen = (tag: string, name: string, kcal: number, protein: number | null, stunde = 12) => ({
+    user_id: 'u-erijon',
+    tag,
+    name,
+    kcal,
+    protein,
+    erstellt: `${tag}T${String(stunde).padStart(2, '0')}:00:00Z`,
+  })
+
+  it('nennt heute mit Summe und Eintraegen und den Schnitt der Tage davor, nur ueber Tage mit Eintraegen', async () => {
+    const lage = await baueLage(
+      dbAus({
+        mahlzeiten: [
+          essen('2026-10-08', 'Haferflocken mit Banane', 420, 15, 6),
+          essen('2026-10-08', 'Döner mit Pommes', 1050, 45, 11),
+          essen('2026-10-08', 'Cola', 140, null, 12),
+          essen('2026-10-07', 'Pizza', 2400, 90),
+          essen('2026-10-05', 'Reis mit Hähnchen', 2000, 120),
+        ],
+      }),
+      personen,
+      JETZT,
+    )
+    expect(lage).toContain('Mahlzeiten sind privat')
+    expect(lage).toContain('Erijon  heute etwa 1610 kcal, mindestens 60 g Protein aus 3 Eintraegen (kcal je Eintrag): Haferflocken mit Banane 420, Döner mit Pommes 1050, Cola 140')
+    expect(lage).toContain('die 7 Tage davor: Schnitt etwa 2200 kcal an 2 Tagen mit Eintraegen')
+    expect(lage).toContain('Die Zahlen sind Schaetzungen, keine Messung')
+    expect(lage).not.toMatch(/Koray\s+heute/)
+  })
+
+  it('sagt ehrlich, wenn nichts eingetragen oder nichts lesbar ist', async () => {
+    expect(await baueLage(dbAus({}), personen, JETZT)).toContain('in den letzten 8 Tagen nichts eingetragen')
+    const gestern = await baueLage(dbAus({ mahlzeiten: [essen('2026-10-07', 'Pizza', 2400, null)] }), personen, JETZT)
+    expect(gestern).toContain('Erijon  heute noch nichts eingetragen')
+    expect(gestern).toContain('Schnitt etwa 2400 kcal an 1 Tag mit Eintraegen')
+    const kaputt = await baueLage(dbAus({}, ['mahlzeiten']), personen, JETZT)
+    expect(kaputt).toContain('Essen: nicht lesbar. Keine Tagessumme und keinen Schnitt nennen')
+  })
+})

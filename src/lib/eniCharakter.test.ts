@@ -167,6 +167,15 @@ describe('ENI schlaegt eintraege vor', () => {
     expect(prompt).toContain('{"typ":"gewicht","tag":"heute","kg":81.4}')
     expect(prompt).toContain('{"typ":"ansage","feld":"lernen","stufe":"mutig"}')
     expect(prompt).toContain('{"typ":"erinnerung","art":"aufgabe","text":"Referat vorbereiten","bis":"2026-10-03"}')
+    expect(prompt).toContain('{"typ":"essen","tag":"heute","name":"Döner mit Pommes","kcal":1050,"protein":45}')
+  })
+
+  it('schaetzt essen auf einem foto ehrlich und schlaegt den eintrag ohne extra bitte vor', () => {
+    expect(prompt).toContain('Schickt sie ein Foto von Essen oder einem Getraenk')
+    expect(prompt).toContain('realistisch statt schoen, mit Oel, Sosse')
+    expect(prompt).toContain('nie genauer als sie ist')
+    expect(prompt).toContain('Nicht bei Fotos von Speisekarten, Rezepten oder fremdem Essen')
+    expect(prompt).toContain('tag (bei Einheit, Gewicht und Essen)')
   })
 
   it('schlaegt nur Erinnerungen vor, die die Person selbst gesagt hat, und doppelt den Merkauftrag nicht', () => {

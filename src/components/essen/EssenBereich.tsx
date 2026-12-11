@@ -1,0 +1,412 @@
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import {
+  formatKcal,
+  ladeFenster,
+  liesZahl,
+  mahlzeitenAm,
+  NAME_MAX,
+  pruefeEntwurf,
+  schnittVorHeute,
+  summeAm,
+  uhrzeit,
+} from '../../lib/mahlzeiten'
+import type { EntwurfFeld, Mahlzeit } from '../../lib/mahlzeiten'
+import { MahlzeitenFehler, mahlzeitenSpeicher, neueMahlzeit } from '../../lib/mahlzeitenSpeicher'
+import type { MahlzeitenSpeicher } from '../../lib/mahlzeitenSpeicher'
+import { useNeustartBlocker } from '../../lib/pwaBlocker'
+import { neueEinheitId } from '../../lib/types'
+import type { UserId } from '../../lib/types'
+
+type Props = {
+  art: 'lokal' | 'supabase'
+  kontoId: string | null
+  me: UserId
+  /** heutiger lokaler tag, `toKey` */
+  heute: string
+  /** oeffnet ENI. fehlt, wo ENI keine fotos annimmt, also im prototyp */
+  onEni?: () => void
+  /** injiziert fuer tests; sonst der speicher, der zum datenmodus passt */
+  speicher?: MahlzeitenSpeicher | null
+}
+
+type Stand =
+  | { art: 'laden' }
+  | { art: 'bereit'; mahlzeiten: Mahlzeit[] }
+  | { art: 'fehler'; text: string }
+
+type Entwurf = Record<EntwurfFeld, string>
+
+/** `feld` fehlt, wenn nicht die eingabe, sondern das speichern scheiterte */
+type FormFehler = { text: string; feld: EntwurfFeld | null }
+
+const LEER: Entwurf = { name: '', kcal: '', protein: '' }
+
+function fehlertext(ursache: unknown): string {
+  return ursache instanceof MahlzeitenFehler ? ursache.message : 'hat nicht geklappt. versuch es gleich noch einmal.'
+}
+
+/**
+ * Der Kalorienzaehler unter dem Gewicht: was heute gegessen wurde, die Summe
+ * und der Schnitt der Tage davor. Eingetragen wird meist ueber ENI — Foto
+ * schicken, Schaetzung lesen, auf der Karte tippen —, hier lassen sich die
+ * Eintraege korrigieren, loeschen und von Hand ergaenzen.
+ *
+ * Er liegt nicht im Startbuendel und laedt seine Zeilen selbst: wer nur einen
+ * Haken setzen will, wartet nicht auf das Essen von gestern.
+ */
+export const EssenBereich = memo(function EssenBereich({
+  art,
+  kontoId,
+  me,
+  heute,
+  onEni,
+  speicher: injiziert,
+}: Props) {
+  const speicher = useMemo(
+    () => (injiziert !== undefined ? injiziert : mahlzeitenSpeicher(art, kontoId, me)),
+    [art, injiziert, kontoId, me]
+  )
+  const [stand, setStand] = useState<Stand>({ art: 'laden' })
+  const [fehlt, setFehlt] = useState(false)
+  /** welche mahlzeit gerade im formular steht; 'neu' ist eine neue */
+  const [offen, setOffen] = useState<string | null>(null)
+  const [entwurf, setEntwurf] = useState<Entwurf>(LEER)
+  const [formFehler, setFormFehler] = useState<FormFehler | null>(null)
+  const [speichert, setSpeichert] = useState(false)
+  useNeustartBlocker(offen !== null)
+  const ladeNr = useRef(0)
+
+  const lade = useCallback(async () => {
+    if (!speicher) return
+    const nr = ++ladeNr.current
+    try {
+      const mahlzeiten = await speicher.lade(ladeFenster(heute))
+      if (nr === ladeNr.current) setStand({ art: 'bereit', mahlzeiten })
+    } catch (ursache) {
+      if (nr !== ladeNr.current) return
+      if (ursache instanceof MahlzeitenFehler && ursache.fehlt) setFehlt(true)
+      // ein schon geladener stand bleibt stehen, wenn nur das nachladen scheitert
+      else setStand((vorher) => (vorher.art === 'bereit' ? vorher : { art: 'fehler', text: fehlertext(ursache) }))
+    }
+  }, [heute, speicher])
+
+  useEffect(() => {
+    void lade()
+  }, [lade])
+
+  // ENI traegt auf einem anderen bildschirm oder geraet ein. wer zurueckkommt, sieht es
+  useEffect(() => {
+    const sichtbar = () => {
+      if (document.visibilityState === 'visible') void lade()
+    }
+    document.addEventListener('visibilitychange', sichtbar)
+    return () => document.removeEventListener('visibilitychange', sichtbar)
+  }, [lade])
+
+  const schliesse = useCallback(() => {
+    setOffen(null)
+    setEntwurf(LEER)
+    setFormFehler(null)
+  }, [])
+
+  const oeffne = useCallback((m: Mahlzeit | null) => {
+    setFormFehler(null)
+    if (m === null) {
+      setOffen('neu')
+      setEntwurf(LEER)
+      return
+    }
+    setOffen(m.id)
+    setEntwurf({ name: m.name, kcal: String(m.kcal), protein: m.protein === null ? '' : String(m.protein) })
+  }, [])
+
+  if (!speicher || fehlt) return null
+
+  const mahlzeiten = stand.art === 'bereit' ? stand.mahlzeiten : []
+  const liste = mahlzeitenAm(mahlzeiten, heute)
+  const summe = summeAm(mahlzeiten, heute)
+  const schnitt = schnittVorHeute(mahlzeiten, heute)
+
+  const speichere = async () => {
+    if (speichert || offen === null) return
+    const kcal = liesZahl(entwurf.kcal)
+    if (kcal === null) {
+      setFormFehler({ text: 'die kalorien fehlen, als zahl.', feld: 'kcal' })
+      return
+    }
+    const proteinText = entwurf.protein.trim()
+    const protein = proteinText === '' ? null : liesZahl(proteinText)
+    if (proteinText !== '' && protein === null) {
+      setFormFehler({ text: 'protein in gramm, als zahl, oder leer lassen.', feld: 'protein' })
+      return
+    }
+    const urteil = pruefeEntwurf({ name: entwurf.name, kcal, protein })
+    if (!urteil.ok) {
+      setFormFehler({ text: urteil.grund, feld: urteil.feld })
+      return
+    }
+    setSpeichert(true)
+    setFormFehler(null)
+    try {
+      if (offen === 'neu') {
+        const neu = neueMahlzeit(neueEinheitId(), heute, urteil.entwurf, 'getippt')
+        await speicher.legeAn(neu)
+        setStand((vorher) => ({ art: 'bereit', mahlzeiten: [...(vorher.art === 'bereit' ? vorher.mahlzeiten : []), neu] }))
+      } else {
+        const alt = mahlzeiten.find((m) => m.id === offen)
+        if (!alt) throw new MahlzeitenFehler('diesen eintrag gibt es nicht mehr.')
+        const neu = { ...alt, ...urteil.entwurf }
+        await speicher.aendere(neu)
+        setStand((vorher) =>
+          vorher.art === 'bereit'
+            ? { art: 'bereit', mahlzeiten: vorher.mahlzeiten.map((m) => (m.id === neu.id ? neu : m)) }
+            : vorher
+        )
+      }
+      schliesse()
+    } catch (ursache) {
+      setFormFehler({ text: fehlertext(ursache), feld: null })
+    } finally {
+      setSpeichert(false)
+    }
+  }
+
+  const loesche = async (id: string) => {
+    if (speichert) return
+    setSpeichert(true)
+    setFormFehler(null)
+    try {
+      await speicher.loesche(id)
+      setStand((vorher) =>
+        vorher.art === 'bereit' ? { art: 'bereit', mahlzeiten: vorher.mahlzeiten.filter((m) => m.id !== id) } : vorher
+      )
+      schliesse()
+    } catch (ursache) {
+      setFormFehler({ text: fehlertext(ursache), feld: null })
+    } finally {
+      setSpeichert(false)
+    }
+  }
+
+  const formular = (neu: boolean, id?: string) => (
+    <Formular
+      neu={neu}
+      entwurf={entwurf}
+      fehler={formFehler}
+      speichert={speichert}
+      onAendern={(feld, wert) => {
+        setFormFehler(null)
+        setEntwurf((vorher) => ({ ...vorher, [feld]: wert }))
+      }}
+      onSpeichern={() => void speichere()}
+      onAbbrechen={schliesse}
+      onLoeschen={id ? () => void loesche(id) : undefined}
+    />
+  )
+
+  const protein =
+    summe.mitProtein > 0
+      ? `${summe.mitProtein < summe.anzahl ? 'mind. ' : ''}${summe.protein} g protein`
+      : null
+  const schnittText = schnitt
+    ? `ø ${formatKcal(schnitt.kcal)} kcal an ${schnitt.tage} von 7 tagen davor`
+    : null
+
+  return (
+    <section aria-label="essen" className="mt-7 border-t border-b border-linie">
+      <div className="flex items-center gap-2 py-2 pl-1">
+        <span className="display min-w-0 flex-1 truncate text-[22px] font-semibold lowercase leading-none text-kreide-60">
+          essen
+        </span>
+        <p className="flex shrink-0 items-baseline gap-1.5 pr-1">
+          <span className="tnum text-[22px] font-bold leading-none text-kreide">
+            {stand.art === 'bereit' && summe.anzahl > 0 ? formatKcal(summe.kcal) : '–'}
+          </span>
+          <span className="text-[12px] text-kreide-52">kcal heute</span>
+        </p>
+      </div>
+
+      {stand.art === 'fehler' && (
+        <p role="alert" className="px-1 pb-2 text-[11px] font-semibold leading-snug text-kreide">
+          {stand.text}
+        </p>
+      )}
+
+      {liste.length > 0 && (
+        <ul className="border-t border-linie">
+          {liste.map((m) => (
+            <li key={m.id} className="border-b border-linie last:border-b-0">
+              {offen === m.id ? (
+                formular(false, m.id)
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => oeffne(m)}
+                  aria-label={`${m.name}, ${formatKcal(m.kcal)} kilokalorien, ändern`}
+                  className="flex min-h-11 w-full items-center gap-3 px-1 text-left"
+                >
+                  <span className="tnum w-[2.6rem] shrink-0 text-[12px] text-kreide-52">{uhrzeit(m) ?? ''}</span>
+                  <span className="min-w-0 flex-1 truncate text-[14px] text-kreide">{m.name}</span>
+                  <span className="tnum shrink-0 text-[14px] font-semibold text-kreide">{formatKcal(m.kcal)}</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {stand.art === 'bereit' && liste.length === 0 && offen !== 'neu' && (
+        <p className="px-1 pb-1 text-pretty text-[12px] leading-snug text-kreide-52">
+          {onEni
+            ? 'noch nichts heute. schick ENI ein foto von deinem essen, ENI schätzt die kalorien und schlägt den eintrag vor.'
+            : 'noch nichts heute.'}
+        </p>
+      )}
+
+      {offen === 'neu' && formular(true)}
+
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-1">
+        <p className="min-w-0 text-[12px] leading-snug text-kreide-52">
+          {[protein, schnittText].filter(Boolean).join(' · ')}
+        </p>
+        {offen === null && (
+          <div className="ml-auto flex shrink-0 items-center">
+            {onEni && (
+              <button
+                type="button"
+                onClick={onEni}
+                className="min-h-11 px-2 text-[12px] text-kreide-60 underline decoration-linie-hell underline-offset-4"
+              >
+                foto an ENI
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => oeffne(null)}
+              disabled={stand.art === 'laden'}
+              // „eintragen“ steht auf dieser seite mehrfach; vorgelesen wird
+              // deshalb, was eingetragen wird
+              aria-label={onEni ? 'essen von hand eintragen' : 'essen eintragen'}
+              className="min-h-11 px-2 text-[12px] font-semibold text-kreide underline decoration-linie-hell underline-offset-4 disabled:opacity-50"
+            >
+              {onEni ? 'von hand' : 'eintragen'}
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  )
+})
+
+function Formular({
+  neu,
+  entwurf,
+  fehler,
+  speichert,
+  onAendern,
+  onSpeichern,
+  onAbbrechen,
+  onLoeschen,
+}: {
+  neu: boolean
+  entwurf: Entwurf
+  fehler: FormFehler | null
+  speichert: boolean
+  onAendern: (feld: EntwurfFeld, wert: string) => void
+  onSpeichern: () => void
+  onAbbrechen: () => void
+  onLoeschen?: () => void
+}) {
+  const fehlerId = useId()
+  // nur das feld, das falsch ist, gilt als ungueltig und verweist auf den satz
+  const markiert = (feld: EntwurfFeld) =>
+    fehler?.feld === feld ? { 'aria-invalid': true, 'aria-describedby': fehlerId } : {}
+  const absenden = (e: FormEvent) => {
+    e.preventDefault()
+    onSpeichern()
+  }
+  // 16px: darunter zoomt safari beim fokus hinein und nicht zurueck
+  const feld =
+    'min-h-11 w-full rounded-[2px] border border-kontroll-rand bg-transparent px-2 text-[16px] text-kreide outline-none'
+  const beschriftung = 'text-[10px] font-bold uppercase tracking-[0.18em] text-kreide-52'
+  return (
+    <form
+      onSubmit={absenden}
+      aria-label={neu ? 'mahlzeit eintragen' : 'mahlzeit ändern'}
+      className="flex flex-col gap-2 border-t border-linie px-1 py-3 first:border-t-0"
+    >
+      <label className="flex flex-col gap-1">
+        <span className={beschriftung}>was</span>
+        <input
+          type="text"
+          value={entwurf.name}
+          maxLength={NAME_MAX}
+          autoFocus={neu}
+          autoComplete="off"
+          enterKeyHint="next"
+          placeholder="z. b. haferflocken mit banane"
+          onChange={(e) => onAendern('name', e.currentTarget.value)}
+          {...markiert('name')}
+          className={feld}
+        />
+      </label>
+      <div className="flex gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className={beschriftung}>kcal</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={entwurf.kcal}
+            autoComplete="off"
+            enterKeyHint="next"
+            onChange={(e) => onAendern('kcal', e.currentTarget.value)}
+            {...markiert('kcal')}
+            className={`tnum ${feld}`}
+          />
+        </label>
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className={beschriftung}>protein g</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={entwurf.protein}
+            autoComplete="off"
+            enterKeyHint="done"
+            placeholder="optional"
+            onChange={(e) => onAendern('protein', e.currentTarget.value)}
+            {...markiert('protein')}
+            className={`tnum ${feld}`}
+          />
+        </label>
+      </div>
+      {fehler && (
+        <p id={fehlerId} role="alert" className="text-pretty text-[11px] font-semibold leading-snug text-kreide">
+          {fehler.text}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="submit"
+          disabled={speichert}
+          className="min-h-11 rounded-[2px] border border-kreide px-4 text-[13px] font-semibold text-kreide disabled:opacity-50"
+        >
+          {speichert ? '…' : neu ? 'eintragen' : 'speichern'}
+        </button>
+        <button type="button" onClick={onAbbrechen} className="min-h-11 px-2 text-[13px] text-kreide-60">
+          abbrechen
+        </button>
+        {onLoeschen && (
+          <button
+            type="button"
+            onClick={onLoeschen}
+            disabled={speichert}
+            className="ml-auto min-h-11 px-2 text-[13px] text-kreide-60 underline decoration-linie-hell underline-offset-4 disabled:opacity-50"
+          >
+            löschen
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
