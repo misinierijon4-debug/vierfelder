@@ -1,4 +1,5 @@
 import { Activity, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { AREAS, other, user as userDef } from './lib/types'
 import type { AppTab, AreaId, FeldId, UserId } from './lib/types'
@@ -420,110 +421,118 @@ function Tracker({
     : null
 
   return (
-    <div className="min-h-[100dvh] bg-grund">
-      <main className="app-frame mx-auto w-full max-w-[420px]">
-        <Kopf
-          heute={heute}
-          woche={woche}
-          zustand={zustand}
-          me={me}
-          match={match}
-          bilanzzeit={istBilanzzeit(heute)}
-          onEni={oeffneEni}
-        />
+    <div
+      className="app-shell min-h-[100dvh]"
+      style={
+        {
+          '--akzent-aktiv': ich.farbe,
+          '--akzent-gegner': er.farbe,
+        } as CSSProperties
+      }
+    >
+      <main className="app-frame mx-auto w-full max-w-[440px] sm:max-w-[480px] lg:max-w-[880px]">
+        <div className="mx-auto w-full lg:max-w-[540px]">
+          <Kopf
+            heute={heute}
+            woche={woche}
+            zustand={zustand}
+            me={me}
+            match={match}
+            bilanzzeit={istBilanzzeit(heute)}
+            onEni={oeffneEni}
+          />
 
-        {backend.art === 'supabase' && kontoId && (
-          <Suspense fallback={null}>
-            <WochenRueckblickEinladung
-              kontoId={kontoId}
-              onWocheOeffnen={oeffneEniWoche}
-            />
-          </Suspense>
-        )}
+          {backend.art === 'supabase' && kontoId && (
+            <Suspense fallback={null}>
+              <WochenRueckblickEinladung
+                kontoId={kontoId}
+                onWocheOeffnen={oeffneEniWoche}
+              />
+            </Suspense>
+          )}
 
-        {/* der offlinemodus sagt oben, was man sieht, und bietet den weg
-            zurueck an. sichtbar ist er nur, solange er gilt. */}
-        {offlineStand && (
-          <div
-            role="status"
-            className="mt-2 flex items-start justify-between gap-3 border-y border-linie py-2 text-[11px] leading-4 text-kreide-52"
-          >
-            <p className="min-w-0 text-pretty">
-              offlinemodus · stand von {standZeit(offlineStand)}
-              <span className="block">nur zum ansehen, bis die verbindung zurück ist</span>
-            </p>
-            <button
-              type="button"
-              onClick={ladenNeu}
-              className="relative shrink-0 font-semibold text-kreide underline decoration-linie-hell underline-offset-4"
+          {offlineStand && (
+            <div
+              role="status"
+              className="mb-3 flex items-start justify-between gap-3 rounded-[14px] border border-linie bg-flaeche px-3.5 py-2.5 text-[12px] leading-4 text-kreide-60"
             >
-              aktualisieren
-              <span aria-hidden="true" className="absolute -inset-x-2 -inset-y-3.5" />
-            </button>
-          </div>
-        )}
-
-        {/* Tab-Navigation */}
-        <TabLeiste aktiverTab={aktiverTab} onTabWechsel={setAktiverTab} hinweise={tabHinweise} />
-
-        {/* mindestens eine zeile freihalten; lange statusmeldungen duerfen bei
-            grosser schrift umbrechen, statt abgeschnitten zu werden. */}
-        <div className="flex min-h-5 items-start">
-          <AnimatePresence mode="wait" initial={false}>
-            {fehler ? (
-              <motion.p
-                key={fehler}
-                role="alert"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.14 }}
-                className="text-[12px]"
-                style={{ color: 'var(--erijon)' }}
-              >
-                {fehler}
-              </motion.p>
-            ) : synchronisationstext ? (
-              <motion.p
-                key={synchronisationszustand}
-                role="status"
-                aria-live="polite"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.14 }}
-                className="text-[11px] text-kreide-52"
-              >
-                {synchronisationstext}
-              </motion.p>
-            ) : null}
-          </AnimatePresence>
-        </div>
-
-        {backend.art === 'supabase' && nachholWoche && nachholStatus !== 'idle' && (
-          <p
-            className="mb-2 flex min-h-8 items-center justify-between gap-3 border border-linie px-2 text-[11px]"
-            aria-live="polite"
-          >
-            <span>
-              {nachholStatus === 'speichern'
-                ? `woche ${nachholWoche} wird sicher abgeschlossen`
-                : `woche ${nachholWoche} konnte nicht abgeschlossen werden`}
-            </span>
-            {nachholStatus === 'fehler' && (
+              <p className="min-w-0 text-pretty">
+                offlinemodus · stand von {standZeit(offlineStand)}
+                <span className="mt-0.5 block text-[11px] text-kreide-52">
+                  nur zum ansehen, bis die verbindung zurück ist
+                </span>
+              </p>
               <button
                 type="button"
-                className="min-h-11 shrink-0 px-1 underline underline-offset-2"
-                onClick={() => holeWocheNach(nachholWoche)}
+                onClick={ladenNeu}
+                className="relative shrink-0 rounded-[8px] bg-flaeche-hoch px-2.5 py-1 text-[11px] font-semibold text-kreide transition-colors hover:bg-flaeche-hell"
               >
-                erneut
+                aktualisieren
+                <span aria-hidden="true" className="absolute -inset-x-1 -inset-y-2.5" />
               </button>
-            )}
-          </p>
-        )}
+            </div>
+          )}
 
-        {/* Tab-Inhalte bleiben bis zum vollstaendigen Erstladen inert. So kann
-            kein leerer Zwischenstand als echte Mutation gespeichert werden. */}
+          {/* Primary tab navigation */}
+          <TabLeiste aktiverTab={aktiverTab} onTabWechsel={setAktiverTab} hinweise={tabHinweise} />
+
+          {/* Status and error feedback slot */}
+          <div className="flex min-h-5 items-start">
+            <AnimatePresence mode="wait" initial={false}>
+              {fehler ? (
+                <motion.p
+                  key={fehler}
+                  role="alert"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                  className="text-[12px] font-medium"
+                  style={{ color: 'var(--erijon)' }}
+                >
+                  {fehler}
+                </motion.p>
+              ) : synchronisationstext ? (
+                <motion.p
+                  key={synchronisationszustand}
+                  role="status"
+                  aria-live="polite"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                  className="text-[11px] text-kreide-52"
+                >
+                  {synchronisationstext}
+                </motion.p>
+              ) : null}
+            </AnimatePresence>
+          </div>
+
+          {backend.art === 'supabase' && nachholWoche && nachholStatus !== 'idle' && (
+            <p
+              className="mb-3 flex min-h-10 items-center justify-between gap-3 rounded-[12px] border border-linie bg-flaeche px-3 text-[12px]"
+              aria-live="polite"
+            >
+              <span>
+                {nachholStatus === 'speichern'
+                  ? `woche ${nachholWoche} wird sicher abgeschlossen`
+                  : `woche ${nachholWoche} konnte nicht abgeschlossen werden`}
+              </span>
+              {nachholStatus === 'fehler' && (
+                <button
+                  type="button"
+                  className="min-h-11 shrink-0 rounded-[8px] px-2 font-semibold text-erijon underline underline-offset-2"
+                  onClick={() => holeWocheNach(nachholWoche)}
+                >
+                  erneut
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+
+        {/* Keep tab panels inert until initial load completes. */}
         <div
           id={HAUPTBEREICH_PANEL_ID}
           role="tabpanel"
@@ -532,81 +541,90 @@ function Tracker({
           inert={!bereit}
           aria-busy={!bereit}
         >
-          {/* alle vier tabs bleiben im baum. ein verborgener tab ist schon
-              fertig gerendert, wenn man zu ihm wechselt, und behaelt seinen
-              zustand; react rechnet ihn mit niedrigster prioritaet nach, er
-              haelt also keinen tap im sichtbaren tab auf. vorher wartete jeder
-              wechsel erst das ausblenden des alten tabs ab und baute den neuen
-              danach von null auf. */}
           <Activity mode={aktiverTab === 'tracker' ? 'visible' : 'hidden'}>
-            <div className="tab-eingang">
-              <AnsageHinweis zustand={zustand} me={me} heute={heute} ansagen={ansagen} onZumDuell={zumDuell} />
-              <RivalitaetsTicker zustand={zustand} woche={woche} me={me} kompakt={true} druck={match.druck} />
+            <div className="tab-eingang lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-start lg:gap-6">
+              {/* Left column: daily prompts, habit cards, and today's weight entry. */}
+              <div className="min-w-0">
+                <AnsageHinweis zustand={zustand} me={me} heute={heute} ansagen={ansagen} onZumDuell={zumDuell} />
+                <RivalitaetsTicker zustand={zustand} woche={woche} me={me} kompakt={true} druck={match.druck} />
 
-              <section
-                aria-label="heute eintragen"
-                className="mt-2 border-t border-linie"
-              >
-                {AREAS.map((area, i) => {
-                  // die schritte gelten der neuesten einheit, die zahl zwischen
-                  // ihnen dem ganzen tag
-                  const letzte = letzteEinheit(zustand, me, area.id, heuteKey)
-                  const handler = zeilenHandler[area.id]
-                  return (
-                    <Bereichszeile
-                      key={area.id}
-                      area={area}
-                      index={i}
-                      gesetzt={istGesetzt(zustand, me, area.id, heuteKey)}
-                      wocheIch={wocheBereich(zustand, me, area.id, woche)}
-                      abstand={abstand(zustand, area.id, woche, me, er.id)}
-                      streak={streak(zustand, me, area.id, heute)}
-                      wert={tagesWert(zustand, me, area.id, heuteKey)}
-                      hatWert={hatTageswert(zustand, me, area.id, heuteKey)}
-                      einheitWert={letzte?.wert ?? 0}
-                      anzahl={anzahlEinheiten(zustand, me, area.id, heuteKey)}
-                      mehrfachMoeglich={!altbestand}
-                      quelle={quelle(zustand, me, area.id, heuteKey)}
-                      einheitVon={letzte?.von ?? null}
-                      // bei zwei sitzungen an einem tag steht dort die summe,
-                      // nicht die längere von beiden
-                      messungMinuten={messungsMinuten(zustand, me, area.id, heuteKey)}
-                      laufstatus={messungsLaufstatus(zustand, me, area.id)}
-                      farbe={ich.farbe}
-                      farbeEr={er.farbe}
-                      zeigeUndo={undoFuer === area.id}
-                      disabled={!bereit}
-                      onTap={handler.onTap}
-                      onUndo={handler.onUndo}
-                      onNeueEinheit={handler.onNeueEinheit}
-                      onWert={handler.onWert}
-                    />
-                  )
-                })}
-              </section>
+                <section
+                  aria-label="heute eintragen"
+                  className="mt-2 space-y-2.5"
+                >
+                  {AREAS.map((area, i) => {
+                    const letzte = letzteEinheit(zustand, me, area.id, heuteKey)
+                    const handler = zeilenHandler[area.id]
+                    return (
+                      <Bereichszeile
+                        key={area.id}
+                        area={area}
+                        index={i}
+                        gesetzt={istGesetzt(zustand, me, area.id, heuteKey)}
+                        wocheIch={wocheBereich(zustand, me, area.id, woche)}
+                        abstand={abstand(zustand, area.id, woche, me, er.id)}
+                        streak={streak(zustand, me, area.id, heute)}
+                        wert={tagesWert(zustand, me, area.id, heuteKey)}
+                        hatWert={hatTageswert(zustand, me, area.id, heuteKey)}
+                        einheitWert={letzte?.wert ?? 0}
+                        anzahl={anzahlEinheiten(zustand, me, area.id, heuteKey)}
+                        mehrfachMoeglich={!altbestand}
+                        quelle={quelle(zustand, me, area.id, heuteKey)}
+                        einheitVon={letzte?.von ?? null}
+                        messungMinuten={messungsMinuten(zustand, me, area.id, heuteKey)}
+                        laufstatus={messungsLaufstatus(zustand, me, area.id)}
+                        farbe={ich.farbe}
+                        farbeEr={er.farbe}
+                        zeigeUndo={undoFuer === area.id}
+                        disabled={!bereit}
+                        onTap={handler.onTap}
+                        onUndo={handler.onUndo}
+                        onNeueEinheit={handler.onNeueEinheit}
+                        onWert={handler.onWert}
+                      />
+                    )
+                  })}
+                </section>
 
-              <div ref={rasterRef}>
-                {/* der weg in die vergangenheit sitzt über dem raster, weil das
-                    raster die woche ist, die er verschiebt */}
-                <div className="mt-6 flex items-center justify-end gap-2">
-                  <AnimatePresence initial={false}>
-                    {!dieseWoche && (
-                      <motion.button
-                        key="heute"
-                        type="button"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.14 }}
-                        onClick={() => setBlick(null)}
-                        className="text-[12px] text-kreide-60 underline decoration-linie-hell underline-offset-4"
-                      >
-                        zurück zu heute
-                      </motion.button>
-                    )}
-                  </AnimatePresence>
+                <Gewichtszeile
+                  kg={gewichtAn(zustand.gewichte, me, heuteKey)}
+                  letzte={letztesGewichtIch}
+                  kgEr={gewichtAn(zustand.gewichte, er.id, heuteKey)}
+                  nameEr={er.name}
+                  farbe={ich.farbe}
+                  farbeEr={er.farbe}
+                  streak={streak(zustand, me, 'gewicht', heute)}
+                  quelle={quelle(zustand, me, 'gewicht', heuteKey)}
+                  onSetze={setzeGewichtHeute}
+                />
+              </div>
 
-                  <KalenderKnopf label="kalender öffnen" onOeffnen={() => setKalenderOffen(true)} />
+              {/* Right column: shared weekly matrix and weight trend chart. */}
+              <div ref={rasterRef} className="min-w-0">
+                <div className="mt-5 flex items-center justify-between gap-2 lg:mt-0">
+                  <span className="text-[12px] font-medium text-kreide-52">
+                    verlauf &amp; wochenvergleich
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <AnimatePresence initial={false}>
+                      {!dieseWoche && (
+                        <motion.button
+                          key="heute"
+                          type="button"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{ duration: 0.14 }}
+                          onClick={() => setBlick(null)}
+                          className="rounded-[9px] border border-linie-hell/70 bg-flaeche-hoch px-2.5 py-1.5 text-[12px] font-medium text-kreide-60 transition-colors hover:bg-flaeche-hell hover:text-kreide"
+                        >
+                          zurück zu heute
+                        </motion.button>
+                      )}
+                    </AnimatePresence>
+
+                    <KalenderKnopf label="kalender öffnen" onOeffnen={() => setKalenderOffen(true)} />
+                  </div>
                 </div>
 
                 <Raster
@@ -618,28 +636,14 @@ function Tracker({
                   gewaehlterTag={gewaehlterTag}
                   onZelle={oeffneTagesdetail}
                 />
+
+                <Gewichtsdiagramm gewichte={zustand.gewichte} heute={heuteKey} />
               </div>
-
-              {/* gewicht ist eine messung statt eines ticks und steht deshalb
-                  zusammen mit seinem verlauf unter dem wochenraster */}
-              <Gewichtszeile
-                kg={gewichtAn(zustand.gewichte, me, heuteKey)}
-                letzte={letztesGewichtIch}
-                kgEr={gewichtAn(zustand.gewichte, er.id, heuteKey)}
-                nameEr={er.name}
-                farbe={ich.farbe}
-                farbeEr={er.farbe}
-                streak={streak(zustand, me, 'gewicht', heute)}
-                quelle={quelle(zustand, me, 'gewicht', heuteKey)}
-                onSetze={setzeGewichtHeute}
-              />
-
-              <Gewichtsdiagramm gewichte={zustand.gewichte} heute={heuteKey} />
             </div>
           </Activity>
 
           <Activity mode={aktiverTab === 'duell' ? 'visible' : 'hidden'}>
-            <div className="tab-eingang">
+            <div className="tab-eingang mx-auto w-full lg:max-w-[580px]">
               <DuellTab
                 zustand={zustand}
                 me={me}
@@ -657,7 +661,7 @@ function Tracker({
           </Activity>
 
           <Activity mode={aktiverTab === 'schlaf' ? 'visible' : 'hidden'}>
-            <div className="tab-eingang">
+            <div className="tab-eingang mx-auto w-full lg:max-w-[580px]">
               <SchlafTab
                 naechte={schlaf}
                 woche={woche}
@@ -674,7 +678,7 @@ function Tracker({
           </Activity>
 
           <Activity mode={aktiverTab === 'noten' ? 'visible' : 'hidden'}>
-            <div className="tab-eingang">
+            <div className="tab-eingang mx-auto w-full lg:max-w-[580px]">
               <NotenTab
                 stand={notenstand}
                 me={me}
@@ -687,10 +691,14 @@ function Tracker({
             </div>
           </Activity>
 
-          {bereit && <Benachrichtigungen />}
+          <div className="mx-auto w-full lg:max-w-[580px]">
+            {bereit && <Benachrichtigungen />}
+          </div>
         </div>
 
-        <Fusszeile art={backend.art} me={me} onWechsel={onWechsel} />
+        <div className="mx-auto w-full lg:max-w-[580px]">
+          <Fusszeile art={backend.art} me={me} onWechsel={onWechsel} />
+        </div>
       </main>
 
       <TrackerKalender
@@ -792,26 +800,26 @@ export function AppStartzustand({
   }
 
   return (
-    <div className="min-h-[100dvh] bg-grund">
-      <main className="app-frame mx-auto w-full max-w-[420px]">
-        <header className="border-b border-linie py-5">
-          <p className="text-[10px] uppercase tracking-[0.18em] text-kreide-52">
-            private anzeigetafel
-          </p>
-          <h1 className="display mt-1 text-[28px] font-semibold lowercase leading-none">
+    <div className="app-shell min-h-[100dvh]">
+      <main className="app-frame mx-auto w-full max-w-[440px]">
+        <header className="pb-4 pt-2">
+          <h1 className="display text-[26px] font-bold lowercase leading-none text-kreide">
             zweikampf
           </h1>
+          <p className="mt-1.5 text-[12px] text-kreide-52">
+            wochentracker für zwei
+          </p>
         </header>
 
         <section
           role={istFehler ? 'alert' : 'status'}
           aria-live={istFehler ? 'assertive' : 'polite'}
           aria-busy={!istFehler}
-          className="pt-6"
+          className="pt-2"
         >
           {istFehler ? (
-            <div className="border-y border-linie py-5">
-              <h2 className="display text-[21px] font-semibold lowercase">
+            <div className="karte p-5">
+              <h2 className="display text-[20px] font-semibold lowercase">
                 daten nicht geladen
               </h2>
               <p className="mt-2 max-w-[34ch] text-[13px] leading-relaxed text-kreide-60">
@@ -822,7 +830,7 @@ export function AppStartzustand({
                   <button
                     type="button"
                     onClick={onErneut}
-                    className="min-h-11 rounded-[2px] border border-kreide px-4 text-[13px] font-semibold"
+                    className="min-h-11 rounded-[12px] bg-kreide px-4 text-[13px] font-semibold text-grund transition-opacity hover:opacity-90"
                   >
                     erneut versuchen
                   </button>
@@ -831,7 +839,7 @@ export function AppStartzustand({
                   <button
                     type="button"
                     onClick={onOffline}
-                    className="min-h-11 rounded-[2px] border border-linie px-4 text-[13px] text-kreide-60"
+                    className="min-h-11 rounded-[12px] border border-linie-hell bg-flaeche-hoch px-4 text-[13px] font-medium text-kreide-60 transition-colors hover:bg-flaeche-hell hover:text-kreide"
                   >
                     offline weiter
                   </button>
@@ -840,7 +848,7 @@ export function AppStartzustand({
                   <button
                     type="button"
                     onClick={() => void sicherAbmelden()}
-                    className="min-h-11 px-3 text-[13px] text-kreide-60 underline decoration-linie-hell underline-offset-4"
+                    className="min-h-11 rounded-[12px] px-3 text-[13px] text-kreide-60 underline decoration-linie-hell underline-offset-4 hover:text-kreide"
                   >
                     sicher abmelden
                   </button>
@@ -856,18 +864,18 @@ export function AppStartzustand({
           ) : (
             <>
               <h2 className="sr-only">gemeinsamer stand wird geladen</h2>
-              <p className="text-[11px] text-kreide-52">gemeinsamer stand wird geladen …</p>
-              <div aria-hidden="true" className="mt-4 border-t border-linie">
+              <p className="text-[12px] text-kreide-52">gemeinsamer stand wird geladen …</p>
+              <div aria-hidden="true" className="mt-4 space-y-2.5">
                 {[74, 58, 68, 50].map((breite, index) => (
                   <div
                     key={breite}
-                    className="flex min-h-[68px] items-center justify-between border-b border-linie"
+                    className="karte flex min-h-[64px] items-center justify-between px-4"
                   >
                     <span
-                      className="block h-4 rounded-[1px] bg-flaeche-hell"
-                      style={{ width: `${breite}%`, opacity: 0.5 - index * 0.06 }}
+                      className="block h-4 rounded-full bg-flaeche-hell"
+                      style={{ width: `${breite}%`, opacity: 0.65 - index * 0.08 }}
                     />
-                    <span className="ml-5 block size-5 shrink-0 rounded-[2px] bg-flaeche-hell opacity-50" />
+                    <span className="ml-5 block size-9 shrink-0 rounded-[11px] bg-flaeche-hoch opacity-70" />
                   </div>
                 ))}
               </div>
@@ -902,14 +910,16 @@ export function Fusszeile({
 
   if (art === 'supabase') {
     return (
-      <footer className="mt-6 flex min-h-11 flex-wrap items-center gap-2 text-[11px] text-kreide-52">
+      <footer className="mt-7 flex min-h-11 flex-wrap items-center gap-2 border-t border-linie/70 pt-3 text-[12px] text-kreide-52">
         <span>{abmeldefehler ?? `angemeldet als ${userDef(me).name}`}</span>
         <button
           type="button"
           onClick={() => void meldeAb()}
-          className="flex min-h-11 items-center px-1 underline decoration-linie-hell underline-offset-4"
+          className="inline-flex min-h-11 items-center px-1 text-kreide-60 transition-colors hover:text-kreide"
         >
-          abmelden
+          <span className="rounded-[8px] border border-linie bg-flaeche px-2.5 py-1 text-[11px] font-medium">
+            abmelden
+          </span>
         </button>
         <Bauzeit />
       </footer>
@@ -917,7 +927,7 @@ export function Fusszeile({
   }
 
   return (
-    <footer className="mt-6 flex min-h-11 items-center gap-2 text-[11px] text-kreide-52">
+    <footer className="mt-7 flex min-h-11 flex-wrap items-center gap-2 border-t border-linie/70 pt-3 text-[12px] text-kreide-52">
       <span>prototyp · angemeldet als {userDef(me).name}</span>
       <button
         type="button"
@@ -925,9 +935,11 @@ export function Fusszeile({
           lokalWechseln(er.id)
           onWechsel()
         }}
-        className="flex min-h-11 items-center px-1 underline decoration-linie-hell underline-offset-4"
+        className="inline-flex min-h-11 items-center px-1 text-kreide-60 transition-colors hover:text-kreide"
       >
-        zu {er.name} wechseln
+        <span className="rounded-[8px] border border-linie bg-flaeche px-2.5 py-1 text-[11px] font-medium">
+          zu {er.name} wechseln
+        </span>
       </button>
       <Bauzeit />
     </footer>
@@ -935,17 +947,13 @@ export function Fusszeile({
 }
 
 /**
- * wann diese fassung gebaut wurde. beantwortet die eine frage, die man einer
- * app auf einem fremden telefon sonst nicht stellen kann: laeuft dort das,
- * worueber wir gerade reden? ein homescreen-pwa haelt seinen service worker
- * hartnaeckig, und ohne diese zeile sieht eine alte fassung genauso aus wie
- * ein fehler in der neuen.
+ * Build timestamp in the footer helps verify which PWA revision is active on mobile.
  */
 function Bauzeit() {
   const stand = bauKurz(__BAUZEIT__)
   if (!stand) return null
   return (
-    <span className="ml-auto text-kreide-38" title="stand dieser fassung">
+    <span className="ml-auto text-[11px] text-kreide-38" title="stand dieser fassung">
       {stand}
     </span>
   )

@@ -90,19 +90,20 @@ export function Fachdetail({ fach, noten, heute, onSchliessen, onPruefungsfach, 
 
   return (
     <motion.div className="fixed inset-0 z-50 flex items-end justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduced ? 0 : 0.16, ease: EASE }}>
-      <button type="button" tabIndex={-1} aria-hidden="true" aria-label="fach schließen" onClick={onSchliessen} className="absolute inset-0 block bg-black/55" />
+      <button type="button" tabIndex={-1} aria-hidden="true" aria-label="fach schließen" onClick={onSchliessen} className="absolute inset-0 block bg-black/60 backdrop-blur-[4px]" />
       <motion.section
         ref={dialog}
         role="dialog" aria-modal="true" aria-labelledby="fachdetail-titel"
         tabIndex={-1}
-        initial={reduced ? false : { y: 18 }} animate={{ y: 0 }} exit={reduced ? undefined : { y: 18 }}
+        initial={reduced ? false : { y: 20 }} animate={{ y: 0 }} exit={reduced ? undefined : { y: 20 }}
         transition={{ duration: reduced ? 0 : 0.18, ease: EASE }}
-        className="relative max-h-[92dvh] w-full max-w-[420px] overflow-y-auto rounded-t-[6px] border-t border-linie-hell bg-grund px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+20px)]"
+        className="blatt-huelle"
       >
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-linie-hell" />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-[11px] text-kreide-52">fach</p>
-            <h2 id="fachdetail-titel" className="display mt-1 truncate text-[22px] font-semibold lowercase leading-none">{fach.name}</h2>
+            <h2 id="fachdetail-titel" className="display mt-1 truncate text-[22px] font-bold lowercase leading-none text-kreide">{fach.name}</h2>
             <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
               <p className="min-w-0 text-[11px] text-kreide-52">
                 {schnitt.gesamt === null ? 'noch keine note' : `${schnitt.gesamt.toFixed(1).replace('.', ',')} punkte · ${liste.length} noten`}

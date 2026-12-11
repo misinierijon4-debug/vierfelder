@@ -36,13 +36,13 @@ export function SchlafRhythmus({ naechte, registrierte, woche }: Props) {
       <section aria-labelledby="rhythmus-titel" className="mt-5">
         <h2
           id="rhythmus-titel"
-          className="border-b border-linie pb-2 text-[12px] font-semibold text-kreide"
+          className="text-[14px] font-semibold text-kreide"
         >
           duell der woche
         </h2>
-        <div className="mt-3 rounded-[2px] border border-dashed border-linie px-4 py-5 text-center">
-          <p className="text-[12px] font-medium text-kreide">duell wartet noch</p>
-          <p className="mt-1 text-[10px] leading-snug text-kreide-52">
+        <div className="mt-2.5 rounded-[16px] border border-dashed border-linie bg-flaeche/50 px-4 py-5 text-center">
+          <p className="text-[13px] font-medium text-kreide">duell wartet noch</p>
+          <p className="mt-1 text-[11px] leading-snug text-kreide-52">
             {nichtVerbunden.map((u) => u.name).join(' und ')}{' '}
             {nichtVerbunden.length === 1 ? 'ist' : 'sind'} noch nicht mit Schlaf verbunden
           </p>
@@ -55,18 +55,18 @@ export function SchlafRhythmus({ naechte, registrierte, woche }: Props) {
     <section aria-labelledby="rhythmus-titel" className="mt-5">
       <h2
         id="rhythmus-titel"
-        className="border-b border-linie pb-2 text-[12px] font-semibold text-kreide"
+        className="text-[14px] font-semibold text-kreide"
       >
         duell der woche
       </h2>
 
-      <div className="mt-3 overflow-hidden rounded-[2px] border border-linie bg-flaeche">
-        <div className="grid grid-cols-2 items-baseline gap-x-2 gap-y-1 border-b border-linie px-3 py-2.5 min-[240px]:grid-cols-[minmax(0,1fr)_72px_72px]">
-          <span className="col-span-2 text-[10px] text-kreide-52 min-[240px]:col-span-1">
+      <div className="karte mt-2.5 overflow-hidden">
+        <div className="grid grid-cols-2 items-baseline gap-x-2 gap-y-1 border-b border-linie px-3.5 py-2.5 min-[240px]:grid-cols-[minmax(0,1fr)_72px_72px]">
+          <span className="col-span-2 text-[11px] text-kreide-52 min-[240px]:col-span-1">
             {a!.naechte + b!.naechte === 0 ? 'noch keine nacht' : 'nächte'}
           </span>
           {USERS.map((u, i) => (
-            <span key={u.id} className="text-right text-[11px] font-medium" style={{ color: u.farbe }}>
+            <span key={u.id} className="text-right text-[12px] font-semibold" style={{ color: u.farbe }}>
               {u.name}{' '}
               <span className="tnum text-kreide-52">{(i === 0 ? a! : b!).naechte}</span>
             </span>
@@ -76,8 +76,8 @@ export function SchlafRhythmus({ naechte, registrierte, woche }: Props) {
         <dl className="divide-y divide-linie">
           {zeilen.map((z) => (
             <Fragment key={z.id}>
-              <div className="grid grid-cols-2 items-baseline gap-x-2 gap-y-1 px-3 py-2.5 min-[240px]:grid-cols-[minmax(0,1fr)_72px_72px]">
-                <dt className="col-span-2 break-words text-[11px] text-kreide-52 min-[240px]:col-span-1 min-[240px]:truncate">{z.label}</dt>
+              <div className="grid grid-cols-2 items-baseline gap-x-2 gap-y-1 px-3.5 py-2.5 min-[240px]:grid-cols-[minmax(0,1fr)_72px_72px]">
+                <dt className="col-span-2 break-words text-[12px] text-kreide-60 min-[240px]:col-span-1 min-[240px]:truncate">{z.label}</dt>
                 {USERS.map((u) => (
                   <dd
                     key={u.id}

@@ -1,8 +1,8 @@
 import { motion } from 'motion/react'
 import { memo } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import type { AppTab } from '../lib/types'
-import { STEMPEL } from '../lib/motion'
+import { FEDER_SANFT } from '../lib/motion'
 
 type Props = {
   aktiverTab: AppTab
@@ -15,9 +15,35 @@ const TABS: Array<{ id: AppTab; label: string }> = [
   { id: 'tracker', label: 'tracker' },
   { id: 'duell', label: 'duell' },
   { id: 'schlaf', label: 'schlaf' },
-  // klausuren, noten und abiprognose: der tab heißt nach dem, worum es geht
+  // Exams, grades, and Abitur projection: labeled by its goal.
   { id: 'noten', label: 'abi' },
 ]
+
+/** Compact inline tab glyphs keep the initial JS bundle lean while matching Feldsymbole stroke weight. */
+const TAB_SYMBOLE: Record<AppTab, ReactNode> = {
+  tracker: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="4" />
+      <path d="m8.5 12.2 2.4 2.4 4.8-5.2" />
+    </>
+  ),
+  duell: (
+    <>
+      <path d="M7 5h10v5a5 5 0 0 1-10 0V5Z" />
+      <path d="M7 7H4.5a1.5 1.5 0 0 0 0 3H7" />
+      <path d="M17 7h2.5a1.5 1.5 0 0 1 0 3H17" />
+      <path d="M12 15v4" />
+      <path d="M8.5 19h7" />
+    </>
+  ),
+  schlaf: <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" />,
+  noten: (
+    <>
+      <path d="M12 4.5 21 9l-9 4.5L3 9Z" />
+      <path d="M7 11.2v4.6c0 1.4 2.2 2.7 5 2.7s5-1.3 5-2.7v-4.6" />
+    </>
+  ),
+}
 
 export const HAUPTBEREICH_PANEL_ID = 'hauptbereich-panel'
 
@@ -26,9 +52,8 @@ export function hauptbereichTabId(tab: AppTab) {
 }
 
 /**
- * `memo`, weil der indikator per `layoutId` gleitet: motion misst ihn bei jedem
- * render neu aus, und das erzwingt ein layout der ganzen seite. die leiste
- * aendert sich aber nur beim tabwechsel, nicht bei jedem tap darunter.
+ * Memoized so the shared layoutId indicator only measures on tab switches,
+ * avoiding full-page layout thrashing on habit taps below.
  */
 export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hinweise }: Props) {
   const wechslePerTastatur = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -50,22 +75,22 @@ export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hin
       aria-label="hauptbereiche"
       role="tablist"
       aria-orientation="horizontal"
-      className="relative mb-3 flex w-full rounded-[2px] border border-linie bg-flaeche p-1 max-[239px]:grid max-[239px]:grid-cols-2"
+      className="relative mb-3 flex w-full gap-1 rounded-[14px] border border-linie bg-flaeche p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] max-[239px]:grid max-[239px]:grid-cols-2"
     >
-      {TABS.map((tab, index) => {
-        const istAktiv = aktiverTab === tab.id
+      {TABS.map(({ id, label }, index) => {
+        const istAktiv = aktiverTab === id
         return (
           <button
-            key={tab.id}
+            key={id}
             type="button"
             role="tab"
-            id={hauptbereichTabId(tab.id)}
+            id={hauptbereichTabId(id)}
             aria-controls={HAUPTBEREICH_PANEL_ID}
             aria-selected={istAktiv}
             tabIndex={istAktiv ? 0 : -1}
-            onClick={() => onTabWechsel(tab.id)}
+            onClick={() => onTabWechsel(id)}
             onKeyDown={(event) => wechslePerTastatur(event, index)}
-            className="relative min-h-11 flex-1 py-2 text-center text-[12px] font-semibold transition-colors duration-150"
+            className="relative flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-1.5 py-2 text-center text-[13px] font-semibold transition-colors duration-150 hover:text-kreide"
             style={{
               color: istAktiv ? 'var(--kreide)' : 'var(--kreide-52)',
             }}
@@ -73,17 +98,35 @@ export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hin
             {istAktiv && (
               <motion.div
                 layoutId="aktiverTabIndikator"
-                transition={STEMPEL}
-                className="absolute inset-0 rounded-[1px] bg-grund"
+                transition={FEDER_SANFT}
+                className="absolute inset-0 rounded-[10px] bg-flaeche-hoch shadow-[0_2px_10px_-3px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.07)]"
                 style={{ border: '1px solid var(--linie-hell)' }}
               />
             )}
-            <span className="relative z-10">
-              {tab.label}
-              {hinweise?.[tab.id] && (
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={istAktiv ? '2.1' : '1.8'}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                className="hidden shrink-0 min-[340px]:inline-block"
+              >
+                {TAB_SYMBOLE[id]}
+              </svg>
+              <span>{label}</span>
+              {hinweise?.[id] && (
                 <>
-                  <span aria-hidden="true" className="absolute -top-0.5 -right-2 size-1.5 rounded-full" style={{ background: 'var(--kreide)' }} />
-                  <span className="sr-only">, {hinweise[tab.id]}</span>
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 shrink-0 rounded-full"
+                    style={{ background: 'var(--erijon)' }}
+                  />
+                  <span className="sr-only">, {hinweise[id]}</span>
                 </>
               )}
             </span>

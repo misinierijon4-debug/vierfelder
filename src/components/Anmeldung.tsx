@@ -32,16 +32,22 @@ export function Anmeldung() {
   })
 
   return (
-    <div className="flex min-h-[100dvh] items-center bg-grund">
-      <main className="mx-auto w-full max-w-[420px] px-5 pb-16">
-        <motion.div {...eingang(0)}>
-          <h1 className="display text-[16px] font-bold lowercase leading-none">zweikampf</h1>
-          <p className="mt-1.5 text-[12px] text-kreide-52">
+    <div className="app-shell flex min-h-[100dvh] items-center">
+      <main className="mx-auto w-full max-w-[420px] px-5 pb-12">
+        <motion.div {...eingang(0)} className="mb-6">
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-0.5" aria-hidden="true">
+              <span className="h-4 w-2 rounded-full bg-erijon" />
+              <span className="h-4 w-2 rounded-full bg-koray" />
+            </span>
+            <h1 className="display text-[24px] font-bold lowercase leading-none text-kreide">zweikampf</h1>
+          </div>
+          <p className="mt-2 text-[13px] text-kreide-60">
             lernen, gym, boxen, lesen. zu zweit, eine woche.
           </p>
         </motion.div>
 
-        <form onSubmit={absenden} className="mt-8">
+        <form onSubmit={absenden} className="karte p-5">
           <motion.div {...eingang(1)}>
             <Feld
               id="email"
@@ -68,15 +74,15 @@ export function Anmeldung() {
             <motion.button
               type="submit"
               disabled={laeuft || !email || !passwort}
-              whileTap={reduced || laeuft ? undefined : { scale: 0.99 }}
+              whileTap={reduced || laeuft ? undefined : { scale: 0.985 }}
               transition={{ duration: 0.09, ease: EASE }}
-              className="display h-12 w-full rounded-[2px] bg-kreide text-[15px] font-semibold lowercase text-grund transition-opacity duration-150 disabled:opacity-35"
+              className="display h-12 w-full rounded-[12px] bg-kreide text-[15px] font-bold lowercase text-grund transition-opacity duration-150 hover:opacity-92 disabled:opacity-35"
             >
               {laeuft ? 'wird geprüft' : 'anmelden'}
             </motion.button>
           </motion.div>
 
-          <div className="mt-3 flex h-5 items-start">
+          <div className="mt-3 flex min-h-5 items-start">
             <AnimatePresence mode="wait" initial={false}>
               {fehler && (
                 <motion.p
@@ -86,7 +92,7 @@ export function Anmeldung() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.14 }}
-                  className="text-[12px]"
+                  className="text-[12px] font-medium"
                   style={{ color: 'var(--erijon)' }}
                 >
                   {fehler}
@@ -96,7 +102,7 @@ export function Anmeldung() {
           </div>
         </form>
 
-        <motion.p {...eingang(4)} className="mt-8 text-[11px] text-kreide-52">
+        <motion.p {...eingang(4)} className="mt-6 text-center text-[12px] text-kreide-52">
           zwei konten, keine registrierung. wenn du keins hast, gibt es keins.
         </motion.p>
       </main>
@@ -121,14 +127,14 @@ function Feld({
 }) {
   return (
     <label htmlFor={id} className="block">
-      <span className="text-[12px] text-kreide-52">{label}</span>
+      <span className="text-[12px] font-medium text-kreide-60">{label}</span>
       <input
         id={id}
         type={type}
         autoComplete={autoComplete}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1.5 h-12 w-full rounded-[2px] border border-linie-hell bg-transparent px-3 text-[15px] text-kreide outline-none transition-colors duration-150 focus:border-kreide-52"
+        className="mt-1.5 h-12 w-full rounded-[12px] border border-linie-hell bg-grund/80 px-3.5 text-[15px] text-kreide outline-none transition-colors duration-150 focus:border-erijon"
       />
     </label>
   )

@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Minus, Plus } from '@phosphor-icons/react'
 import type { MessungsLaufstatus } from '../lib/tracker'
@@ -153,40 +153,51 @@ export const Bereichszeile = memo(function Bereichszeile({
       ? 'undo'
       : 'nichts'
 
+  const zeigeLeiste = gesetzt || zeigeUndo || messungVorhanden
   const kopfInhalt = (
     <>
-      <span className="min-w-0 basis-full min-[260px]:flex-1 min-[260px]:basis-auto">
-        {/* zeichen und wort tragen dieselbe farbe: das zeichen gehört zum wort
-            und nicht zur zeile, und wird mit ihm zusammen hell */}
-        <span
-          className="flex min-w-0 items-center gap-2 transition-colors duration-200"
-          style={{ color: gesetzt ? 'var(--kreide)' : 'var(--kreide-60)' }}
-        >
-          <span className="display min-w-0 truncate text-[22px] font-semibold lowercase leading-none">
-            {area.label}
-          </span>
-          <Feldsymbol feld={area.id} className="shrink-0" />
-        </span>
-        {statuszeile && (
-          <span className="mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
-            {statuszeile}
-          </span>
-        )}
+      <span aria-hidden="true" className="feld-badge" data-aktiv={gesetzt}>
+        <Feldsymbol feld={area.id} size={20} />
       </span>
 
-      <span className="ml-auto flex items-baseline gap-1.5 min-[260px]:ml-0">
+      <span className="min-w-0 flex-1">
+        <span
+          className="display block truncate text-[20px] font-semibold lowercase leading-tight transition-colors duration-200"
+          style={{ color: gesetzt ? 'var(--kreide)' : 'var(--kreide-60)' }}
+        >
+          {area.label}
+        </span>
+        {statuszeile ? (
+          <span className="mt-0.5 block text-pretty text-[11px] leading-snug text-kreide-52">
+            {statuszeile}
+          </span>
+        ) : streak > 1 && (!gesetzt || wertAusMessung) ? (
+          <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-kreide-52">
+            <span className="size-1.5 rounded-full" style={{ background: farbe }} aria-hidden="true" />
+            <span>
+              <span className="tnum font-medium text-kreide-60">{streak}</span> tage am stück
+            </span>
+          </span>
+        ) : !gesetzt ? (
+          <span className="mt-0.5 block text-[11px] text-kreide-38">
+            heute offen
+          </span>
+        ) : null}
+      </span>
+
+      <span className="ml-auto flex items-center gap-1.5 min-[260px]:ml-0">
         {wocheIch > 0 ? (
           <Zahl
             value={wocheIch}
             delay={TAKT.zahl}
-            className="text-[30px] font-bold"
-            style={{ color: 'var(--kreide)' }}
+            className="text-[26px] font-bold"
+            style={{ color: gesetzt ? 'var(--kreide)' : 'var(--kreide-60)' }}
           />
         ) : (
-          <span className="tnum text-[30px] font-bold leading-none text-kreide-52">–</span>
+          <span className="tnum text-[24px] font-bold leading-none text-kreide-38">–</span>
         )}
 
-        <span className="w-6 text-[13px] font-semibold leading-none">
+        <span className="flex w-7 justify-center text-[11px] font-bold leading-none">
           <AnimatePresence mode="wait" initial={false}>
             {abstand !== 0 && (
               <motion.span
@@ -195,8 +206,8 @@ export const Bereichszeile = memo(function Bereichszeile({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -3 }}
                 transition={{ duration: 0.16, ease: EASE }}
-                className="tnum inline-block"
-                style={{ color: abstand > 0 ? farbe : farbeEr }}
+                className="tnum pill-akzent px-1.5 py-0.5"
+                style={{ '--akzent': abstand > 0 ? farbe : farbeEr } as CSSProperties}
               >
                 {abstand > 0 ? `+${abstand}` : `−${Math.abs(abstand)}`}
               </motion.span>
@@ -218,16 +229,17 @@ export const Bereichszeile = memo(function Bereichszeile({
         ease: EASE,
         delay: reduced ? 0 : index * EINGANG.versatz,
       }}
-      className="border-b border-linie"
+      className={`karte-interaktiv overflow-hidden ${gesetzt ? 'karte-aktiv' : ''}`}
+      style={{ '--akzent': farbe } as CSSProperties}
     >
       <div
         aria-busy={disabled || undefined}
-        className="flex flex-col justify-center gap-1.5 py-2 pl-1 select-none"
+        className="flex flex-col justify-center select-none"
       >
         {quelle === 'gemessen' ? (
           <div
             aria-label={`${area.label}, heute ${hatMessung ? 'gemessen' : 'offen'}${laufHinweis ? `; ${laufHinweis}` : ''}`}
-            className="flex min-h-11 w-full flex-wrap items-center gap-2 min-[260px]:flex-nowrap min-[360px]:gap-3"
+            className="flex min-h-11 w-full flex-wrap items-center gap-2.5 px-3.5 py-3 min-[260px]:flex-nowrap min-[360px]:gap-3"
           >
             {kopfInhalt}
           </div>
@@ -242,9 +254,9 @@ export const Bereichszeile = memo(function Bereichszeile({
                 : `${area.label}, heute ${gesetzt ? 'eingetragen' : 'offen'}${laufHinweis ? `; ${laufHinweis}` : ''}`
             }
             onClick={onTap}
-            whileTap={reduced || disabled ? undefined : { scale: 0.995 }}
+            whileTap={reduced || disabled ? undefined : { scale: 0.992 }}
             transition={{ duration: 0.09, ease: EASE }}
-            className="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-2 text-left disabled:cursor-default min-[260px]:flex-nowrap min-[360px]:gap-3"
+            className="flex min-h-11 w-full cursor-pointer flex-wrap items-center gap-2.5 px-3.5 py-3 text-left disabled:cursor-default min-[260px]:flex-nowrap min-[360px]:gap-3"
           >
             {kopfInhalt}
           </motion.button>
@@ -256,188 +268,183 @@ export const Bereichszeile = memo(function Bereichszeile({
           </span>
         )}
 
-        {/* zweite zeile: feste touchhoehe, egal was drinsteht */}
-        <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 min-[260px]:flex-nowrap">
-          <Wechsel schluessel={links}>
-            {!wertAusMessung && gesetzt ? (
-              <div className="flex w-full flex-wrap items-center gap-1.5 min-[260px]:w-auto min-[260px]:flex-nowrap">
-                {/* die uhrzeit der jüngsten einheit steht fest neben den
-                    schritten. der slot bleibt 24px breit, ob sie da ist oder
-                    nicht, damit nichts unter dem daumen wegrutscht. */}
-                <span className="tnum w-6 text-[10px] leading-none text-kreide-52">
-                  {uhrzeitVon(einheitVon)}
-                </span>
+        {/* Secondary control tray only renders when active, avoiding hollow empty rows. */}
+        <AnimatePresence initial={false}>
+          {zeigeLeiste && (
+            <motion.div
+              key="leiste"
+              initial={reduced ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              transition={{ duration: reduced ? 0 : 0.18, ease: EASE }}
+              className="overflow-hidden border-t border-linie/70 bg-grund/35"
+            >
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1">
+                <Wechsel schluessel={links}>
+                  {!wertAusMessung && gesetzt ? (
+                    <div className="flex flex-wrap items-center gap-1 min-[260px]:flex-nowrap">
+                      {uhrzeitVon(einheitVon) && (
+                        <span className="tnum mr-0.5 text-[11px] leading-none text-kreide-52">
+                          {uhrzeitVon(einheitVon)}
+                        </span>
+                      )}
 
-                <Schritt
-                  label={`${area.label} um ${area.step} ${area.unit} verringern`}
-                  disabled={disabled || einheitWert <= 0}
-                  onClick={() => onWert(-area.step)}
-                >
-                  <Minus size={11} weight="bold" aria-hidden="true" />
-                </Schritt>
-
-                {/* der tageswert steht zwischen den knöpfen, die ihn ändern:
-                    ein schritt ohne sichtbare folge ist kein schritt. die
-                    breite ist fest, damit das plus nicht unter dem daumen
-                    wegwandert, wenn aus 45 die 120 wird. */}
-                <span
-                  className="flex w-[60px] items-baseline justify-center gap-1 leading-none"
-                  aria-hidden
-                >
-                  {hatWert ? (
-                    <>
-                      <Zahl
-                        value={wert}
-                        className="text-[13px] font-semibold"
-                        style={{ color: 'var(--kreide)' }}
-                      />
-                      <span className="text-[11px] text-kreide-52">{area.unit}</span>
-                    </>
-                  ) : (
-                    <span className="text-[11px] text-kreide-52">ohne wert</span>
-                  )}
-                </span>
-                <span className="sr-only">
-                  {hatWert
-                    ? `${quelle === 'gemischt' ? 'erfasste summe' : 'heute'} ${wert} ${area.unit}`
-                    : 'heute ohne wert'}
-                </span>
-
-                <Schritt
-                  label={`${area.label} um ${area.step} ${area.unit} erhöhen`}
-                  disabled={disabled}
-                  onClick={() => onWert(area.step)}
-                >
-                  <Plus size={11} weight="bold" aria-hidden="true" />
-                </Schritt>
-
-                {/* die zahl ist die summe des tages, die schritte gelten der
-                    neuesten einheit — ab der zweiten sagt das der zähler, und
-                    er sagt zugleich, dass „+ einheit" etwas getan hat. der
-                    platz bleibt leer stehen, damit der knopf daneben liegen
-                    bleibt, wo er war. */}
-                <span className="w-5 text-[12px] leading-none text-kreide-52">
-                  <AnimatePresence mode="wait" initial={false}>
-                    {anzahl > 1 && (
-                      <motion.span
-                        key={anzahl}
-                        initial={reduced ? false : { opacity: 0, y: 3 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -3 }}
-                        transition={{ duration: 0.16, ease: EASE }}
-                        className="tnum inline-block"
+                      <Schritt
+                        label={`${area.label} um ${area.step} ${area.unit} verringern`}
+                        disabled={disabled || einheitWert <= 0}
+                        onClick={() => onWert(-area.step)}
                       >
-                        {anzahl}×
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
-                </span>
+                        <Minus size={12} weight="bold" aria-hidden="true" />
+                      </Schritt>
 
-                {/* eine zweite runde ersetzt die erste nicht, sie kommt dazu.
-                    die schritte darüber gelten dann für die neueste einheit. */}
-                {mehrfachMoeglich && !hatMessung && (
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    aria-label={`weitere einheit ${area.label} eintragen`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onNeueEinheit()
-                    }}
-                    className="min-h-11 px-1 text-[11px] text-kreide-52 underline decoration-linie-hell underline-offset-4 disabled:opacity-35"
-                  >
-                    + einheit
-                  </button>
-                )}
+                      <span
+                        className="flex w-[64px] items-baseline justify-center gap-1 leading-none"
+                        aria-hidden
+                      >
+                        {hatWert ? (
+                          <>
+                            <Zahl
+                              value={wert}
+                              className="text-[14px] font-semibold"
+                              style={{ color: 'var(--kreide)' }}
+                            />
+                            <span className="text-[11px] text-kreide-52">{area.unit}</span>
+                          </>
+                        ) : (
+                          <span className="text-[11px] text-kreide-52">ohne wert</span>
+                        )}
+                      </span>
+                      <span className="sr-only">
+                        {hatWert
+                          ? `${quelle === 'gemischt' ? 'erfasste summe' : 'heute'} ${wert} ${area.unit}`
+                          : 'heute ohne wert'}
+                      </span>
+
+                      <Schritt
+                        label={`${area.label} um ${area.step} ${area.unit} erhöhen`}
+                        disabled={disabled}
+                        onClick={() => onWert(area.step)}
+                      >
+                        <Plus size={12} weight="bold" aria-hidden="true" />
+                      </Schritt>
+
+                      <span className="w-5 text-center text-[12px] leading-none text-kreide-60">
+                        <AnimatePresence mode="wait" initial={false}>
+                          {anzahl > 1 && (
+                            <motion.span
+                              key={anzahl}
+                              initial={reduced ? false : { opacity: 0, y: 3 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -3 }}
+                              transition={{ duration: 0.16, ease: EASE }}
+                              className="tnum inline-block font-semibold"
+                            >
+                              {anzahl}×
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </span>
+
+                      {mehrfachMoeglich && !hatMessung && (
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          aria-label={`weitere einheit ${area.label} eintragen`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onNeueEinheit()
+                          }}
+                          className="chip-aktion"
+                        >
+                          <span>+ einheit</span>
+                        </button>
+                      )}
+                    </div>
+                  ) : streak > 1 ? (
+                    <span className="text-[12px] text-kreide-52">
+                      <span className="tnum font-medium text-kreide-60">{streak}</span> tage am stück
+                    </span>
+                  ) : null}
+                </Wechsel>
+
+                <Wechsel schluessel={rechts}>
+                  {hatManuell && messungVorhanden ? (
+                    <span className="flex flex-wrap items-center justify-end gap-1">
+                      {mehrfachMoeglich && (
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          aria-label={`weitere einheit ${area.label} eintragen`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onNeueEinheit()
+                          }}
+                          className="chip-aktion"
+                        >
+                          <span>+ einheit</span>
+                        </button>
+                      )}
+                      {zeigeUndo && (
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onUndo()
+                          }}
+                          className="chip-aktion text-[12px]"
+                        >
+                          <span>rückgängig</span>
+                        </button>
+                      )}
+                    </span>
+                  ) : zeigeUndo ? (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onUndo()
+                      }}
+                      className="chip-aktion text-[12px]"
+                    >
+                      <span>rückgängig</span>
+                    </button>
+                  ) : messungVorhanden ? (
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-[260px]:flex-nowrap">
+                      <span className="flex items-baseline gap-1.5">
+                        <Zahl
+                          value={messungMinuten ?? 0}
+                          className="text-[14px] font-semibold"
+                          style={{ color: 'var(--kreide)' }}
+                        />
+                        <span className="text-[12px] text-kreide-52">
+                          min · gemessen
+                          {hatMessung ? (anzahl > 1 ? ` · ${anzahl}×` : '') : ' · noch kein punkt'}
+                        </span>
+                      </span>
+
+                      {mehrfachMoeglich && (
+                        <button
+                          type="button"
+                          disabled={disabled}
+                          aria-label={`weitere einheit ${area.label} eintragen`}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            onNeueEinheit()
+                          }}
+                          className="chip-aktion"
+                        >
+                          <span>+ einheit</span>
+                        </button>
+                      )}
+                    </span>
+                  ) : null}
+                </Wechsel>
               </div>
-            ) : streak > 1 ? (
-              <span className="text-[12px] text-kreide-52">
-                <span className="tnum">{streak}</span> tage am stück
-              </span>
-            ) : null}
-          </Wechsel>
-
-          <Wechsel schluessel={rechts}>
-            {hatManuell && messungVorhanden ? (
-              <span className="flex flex-wrap items-center justify-end gap-x-2">
-                {mehrfachMoeglich && (
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    aria-label={`weitere einheit ${area.label} eintragen`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onNeueEinheit()
-                    }}
-                    className="min-h-11 px-1 text-[11px] text-kreide-52 underline decoration-linie-hell underline-offset-4 disabled:opacity-35"
-                  >
-                    + einheit
-                  </button>
-                )}
-                {zeigeUndo && (
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onUndo()
-                    }}
-                    className="min-h-11 px-1 text-[12px] text-kreide-60 underline decoration-linie-hell underline-offset-4 disabled:opacity-35"
-                  >
-                    rückgängig
-                  </button>
-                )}
-              </span>
-            ) : zeigeUndo ? (
-              <button
-                type="button"
-                disabled={disabled}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onUndo()
-                }}
-                className="min-h-11 px-1 text-[12px] text-kreide-60 underline decoration-linie-hell underline-offset-4 disabled:opacity-35"
-              >
-                rückgängig
-              </button>
-            ) : messungVorhanden ? (
-              /* beim lesen steht links weiter der seitenzähler zwischen den
-                 schritten und hier die gemessene zeit: die seiten sind der wert
-                 des bereichs, die minuten der beleg. keine ersetzt die andere. */
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 min-[260px]:flex-nowrap">
-                <span className="flex items-baseline gap-1.5">
-                  <Zahl
-                    value={messungMinuten ?? 0}
-                    className="text-[14px] font-semibold"
-                    style={{ color: 'var(--kreide-60)' }}
-                  />
-                  <span className="text-[12px] text-kreide-52">
-                    min · gemessen
-                    {hatMessung ? (anzahl > 1 ? ` · ${anzahl}×` : '') : ' · noch kein punkt'}
-                  </span>
-                </span>
-
-                {/* eine gemessene sitzung sperrt die schritte, aber nicht den
-                    nachtrag: eine zweite, manuell notierte einheit am selben
-                    tag ist erlaubt und steht hier neben der messung. */}
-                {mehrfachMoeglich && (
-                  <button
-                    type="button"
-                    disabled={disabled}
-                    aria-label={`weitere einheit ${area.label} eintragen`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onNeueEinheit()
-                    }}
-                    className="min-h-11 px-1 text-[11px] text-kreide-52 underline decoration-linie-hell underline-offset-4 disabled:opacity-35"
-                  >
-                    + einheit
-                  </button>
-                )}
-              </span>
-            ) : null}
-          </Wechsel>
-        </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </motion.div>
   )

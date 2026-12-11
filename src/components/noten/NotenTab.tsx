@@ -28,9 +28,9 @@ export const NotenTab = memo(function NotenTab({ stand, me, heute, onPruefungsfa
       <div className={stand.klausuren ? 'mt-4' : undefined}>
         <NotenKopf stand={stand} me={me} />
       </div>
-      <section aria-labelledby="faecher-titel" className="mt-5">
-        <h2 id="faecher-titel" className="display text-[18px] font-semibold">deine fächer</h2>
-        {faecher.length === 0 ? <p className="mt-3 text-[12px] text-kreide-52">keine fächer geladen</p> : <ul className="mt-2 border-t border-linie">{faecher.map((fach) => <Fachzeile key={fach.id} fach={fach} noten={stand.noten} naechste={naechsteKlausur(stand, fach, heute)} onOeffnen={() => setOffen(fach.id)} />)}</ul>}
+      <section aria-labelledby="faecher-titel" className="karte mt-4 p-4">
+        <h2 id="faecher-titel" className="display text-[18px] font-bold text-kreide">deine fächer</h2>
+        {faecher.length === 0 ? <p className="mt-3 text-[12px] text-kreide-52">keine fächer geladen</p> : <ul className="mt-2">{faecher.map((fach) => <Fachzeile key={fach.id} fach={fach} noten={stand.noten} naechste={naechsteKlausur(stand, fach, heute)} onOeffnen={() => setOffen(fach.id)} />)}</ul>}
       </section>
       <NotenVergleich stand={stand} />
       <AnimatePresence>{detail && <Fachdetail key={detail.id} fach={detail} noten={stand.noten} heute={heute} naechste={naechsteKlausur(stand, detail, heute)} onSchliessen={() => setOffen(null)} onPruefungsfach={onPruefungsfach} onNote={(punkte, art, titel, datum) => onNote(detail.id, punkte, art, datum, titel)} onNoteLoeschen={onNoteLoeschen} onNoteWiederherstellen={onNoteWiederherstellen} />}</AnimatePresence>
