@@ -42,3 +42,6 @@ verify_jwt = false
 [functions.mahlzeit-import]
 verify_jwt = false
 
+# Claude-Connector (MCP): Geheimnis MAHLZEIT_MCP_SECRET steckt im Pfad.
+[functions.mahlzeit-mcp]
+verify_jwt = false
