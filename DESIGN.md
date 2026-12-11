@@ -2107,3 +2107,43 @@ der einstellungsseite hieß es jedes mal scrollen. Und der scrollbalken am rand
 der blätter stand als graue linie mitten im inhalt, weil die spalte schmaler
 ist als der bildschirm; `ohne-balken` in `index.css` blendet ihn in beiden
 ENI-blättern aus, gescrollt wird wie vorher.
+
+## 51. Nachtrag: essen, grob geschätzt (11.12.2026)
+
+Erijons wunsch: ein foto vom essen an eine KI schicken, und es steht danach in
+der app — ein ungefährer kalorienzähler und essenstracker, kein
+ernährungsprogramm.
+
+**ENI schätzt, die person tippt.** Keine kamera in der app und kein neuer
+bildschirm: ENI nimmt fotos schon an. Nach einem foto von essen oder einem
+getränk schlägt ENI eine karte vor — name, ~kcal, protein, tag —, und erst der
+tipp schreibt, wie bei einheit und gewicht. Die feste id je vorschlag macht
+einen zweiten tipp harmlos. ENI schätzt realistisch statt schön (öl, soße,
+dressing, getränk), rundet und tut nie genauer, als ein foto es zulässt; über
+das essen urteilt ENI nur, wenn jemand fragt. Speisekarten, rezepte und das
+essen anderer sind kein eintrag.
+
+**Unter dem gewicht, nicht im raster.** Essen ist kein duellfeld und zählt
+nicht in die wochenwertung; es gehört zu den körperwerten. Groß steht die
+summe von heute, wie beim gewicht der wert, darunter die mahlzeiten des tages
+mit uhrzeit, unten protein und der schnitt der sieben tage davor. Im schnitt
+zählen nur tage mit einträgen: ein vergessener tag ist kein fastentag. Fehlt
+bei einer mahlzeit die protein-schätzung, steht „mind.“ davor.
+
+**Privat.** Anders als gewicht und einheiten sieht der andere das essen nicht,
+und ENI liest nur das eigene. Teilen ließe sich später freischalten; der
+umgekehrte weg, etwas schon geteiltes wieder zu verstecken, wäre schwerer.
+
+**Korrigieren gehört dazu.** Antippen öffnet das formular an ort und stelle:
+was, kcal, protein, löschen. Von hand eintragen geht immer, auch im prototyp —
+dort ohne „foto an ENI“, weil ENI dort keine fotos annimmt. Deutsche zahlen:
+„1.050“ ist tausendfünfzig, „1050 kcal“ und „45 g“ gehen auch.
+
+**Technik.** Tabelle `mahlzeiten` (RLS: nur die eigenen zeilen, anlegen nur mit
+duellprofil, `erstellt` setzt die datenbank; prüfskript
+`scripts/check-mahlzeiten-rls.mjs`), im prototyp im browser. Ein eigener
+speicher statt store und backend: kein realtime, keine wertung, der abschnitt
+lädt beim öffnen und beim zurückkommen in die app neu und liegt nicht im
+startbündel. Ist die tabelle nicht da, blendet er sich aus. ENI bekommt
+tagessumme, einträge und schnitt im abschnitt Essen der lage und rechnet sie
+nicht selbst.

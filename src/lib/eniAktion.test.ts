@@ -6,6 +6,7 @@ import {
   erledigtText,
   fuehreAktionAus,
   fuehreErinnerungAus,
+  fuehreEssenAus,
   knopfText,
   liesFrist,
   liesTag,
@@ -205,5 +206,60 @@ describe('eine erinnerung schreiben', () => {
 
   it('macht aus einem fehler beim schreiben einen satz fuer die karte', async () => {
     await expect(fuehreErinnerungAus(aktion, 'x', vi.fn().mockRejectedValue(new Error('PGRST205')))).rejects.toThrow('hat nicht geklappt')
+  })
+})
+
+describe('essen vorschlagen', () => {
+  it('liest eine mahlzeit mit und ohne protein und rundet die schaetzung', () => {
+    expect(pruefeAktion('{"typ":"essen","tag":"heute","name":" Döner mit Pommes ","kcal":1049.7,"protein":45}', JETZT)).toEqual({
+      ok: true,
+      aktion: { typ: 'essen', tag: '2026-09-30', name: 'Döner mit Pommes', kcal: 1050, protein: 45 },
+    })
+    expect(pruefeAktion('{"typ":"essen","tag":"gestern","name":"Cola","kcal":140}', JETZT)).toEqual({
+      ok: true,
+      aktion: { typ: 'essen', tag: '2026-09-29', name: 'Cola', kcal: 140, protein: null },
+    })
+  })
+
+  it('lehnt fehlende namen, unsinnige zahlen und tage ausserhalb der woche ab', () => {
+    expect(pruefeAktion('{"typ":"essen","name":"","kcal":300}', JETZT)).toEqual({ ok: false, grund: 'was war es? der name fehlt.' })
+    expect(pruefeAktion('{"typ":"essen","name":"Pizza","kcal":"viel"}', JETZT).ok).toBe(false)
+    expect(pruefeAktion('{"typ":"essen","name":"Pizza","kcal":9000}', JETZT).ok).toBe(false)
+    expect(pruefeAktion('{"typ":"essen","name":"Pizza","kcal":900,"protein":-3}', JETZT).ok).toBe(false)
+    expect(pruefeAktion('{"typ":"essen","tag":"2026-10-01","name":"Pizza","kcal":900}', JETZT).ok).toBe(false)
+    expect(pruefeAktion('{"typ":"essen","tag":"2026-09-20","name":"Pizza","kcal":900}', JETZT).ok).toBe(false)
+  })
+
+  it('zeigt auf der karte, dass die zahl geschaetzt ist', () => {
+    const doener = { typ: 'essen', tag: '2026-09-30', name: 'Döner mit Pommes', kcal: 1050, protein: 45 } as const
+    expect(beschreibeAktion(doener, JETZT)).toBe('Döner mit Pommes · ~1.050 kcal · 45 g protein · heute')
+    expect(beschreibeAktion({ ...doener, protein: null, tag: '2026-09-29' }, JETZT)).toBe('Döner mit Pommes · ~1.050 kcal · gestern')
+    expect(knopfText(doener)).toBe('eintragen')
+    expect(erledigtText(doener)).toBe('eingetragen')
+  })
+})
+
+describe('essen eintragen', () => {
+  const aktion = { typ: 'essen', tag: '2026-09-30', name: 'Döner mit Pommes', kcal: 1050, protein: 45 } as const
+
+  it('legt die mahlzeit mit der festen id als ENIs schaetzung an', async () => {
+    const legeAn = vi.fn().mockResolvedValue(undefined)
+    await fuehreEssenAus(aktion, 'feste-id', { legeAn }, JETZT)
+    expect(legeAn).toHaveBeenCalledWith({
+      id: 'feste-id',
+      tag: '2026-09-30',
+      name: 'Döner mit Pommes',
+      kcal: 1050,
+      protein: 45,
+      quelle: 'eni',
+      erstellt: JETZT.toISOString(),
+    })
+  })
+
+  it('sagt ohne speicher, woran es liegt, und gibt den satz des speichers weiter', async () => {
+    await expect(fuehreEssenAus(aktion, 'x', null)).rejects.toThrow('nur mit anmeldung')
+    const fehlt = Object.assign(new Error('essen ist in dieser umgebung noch nicht angelegt.'), { name: 'MahlzeitenFehler' })
+    await expect(fuehreEssenAus(aktion, 'x', { legeAn: vi.fn().mockRejectedValue(fehlt) })).rejects.toThrow('noch nicht angelegt')
+    await expect(fuehreEssenAus(aktion, 'x', { legeAn: vi.fn().mockRejectedValue(new TypeError('netz')) })).rejects.toThrow('hat nicht geklappt')
   })
 })

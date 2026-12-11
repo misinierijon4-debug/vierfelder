@@ -316,7 +316,14 @@ const INITIAL_GZIP_BUDGET = 243 * 1024
 // Byte gzip; initial 242815 auf 245732, innerhalb der initialen Grenze.
 // Dafuer 3 KiB kontrollierter Spielraum; beide Grenzen bleiben harte
 // Buildfehler.
-const GESAMT_GZIP_BUDGET = 323 * 1024
+// Essen: der Kalorienzaehler unter dem Gewicht (Liste, Summe, Schnitt,
+// Formular) und ENIs Karte „essen“. Beide werden nachgeladen und teilen sich
+// den Chunk mit Rechnung und Speicher (`mahlzeiten.ts`,
+// `mahlzeitenSpeicher.ts`); am Startpfad haengt nur der lazy-Import. Gesamt
+// vorher 330061, nachher 335312 Byte gzip; initial 246009 auf 246097,
+// innerhalb der initialen Grenze. Dafuer 6 KiB kontrollierter Spielraum;
+// beide Grenzen bleiben harte Buildfehler.
+const GESAMT_GZIP_BUDGET = 329 * 1024
 if (initialGzip > INITIAL_GZIP_BUDGET) {
   throw new Error(
     `Initiales JavaScript-Budget ueberschritten: ${initialGzip} > ${INITIAL_GZIP_BUDGET} Byte gzip`

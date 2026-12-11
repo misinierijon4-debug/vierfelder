@@ -29,8 +29,9 @@ import {
 import type { VorbereiteterAnhang } from '../../lib/eniAnhang'
 import { useStimme, weckeStimme } from '../../lib/eniStimme'
 import type { UserId } from '../../lib/types'
-import { fuehreAktionAus, fuehreErinnerungAus } from '../../lib/eniAktion'
+import { fuehreAktionAus, fuehreErinnerungAus, fuehreEssenAus } from '../../lib/eniAktion'
 import type { EniAktion } from '../../lib/eniAktion'
+import { mahlzeitenSpeicher } from '../../lib/mahlzeitenSpeicher'
 import type { Backend } from '../../lib/backend'
 import { EniEingabe } from './EniEingabe'
 import { EniWissenDialog } from './EniWissenDialog'
@@ -116,6 +117,10 @@ export function EniApp({
         const konto = speicher.kontoId
         return fuehreErinnerungAus(aktion, id, konto ? (neueId, a) => legeErinnerungAn(konto, neueId, a) : undefined)
       }
+      // eine mahlzeit gehoert in den speicher fuer essen, auch nicht in den tracker
+      if (aktion.typ === 'essen') {
+        return fuehreEssenAus(aktion, id, mahlzeitenSpeicher(speicher.art, speicher.kontoId, me))
+      }
       if (!backend) throw new Error('eintragen geht hier nicht.')
       const laeuft = (geladen.current ??= backend.laden())
       let anfang: Awaited<typeof laeuft>
@@ -127,7 +132,7 @@ export function EniApp({
       }
       await fuehreAktionAus(aktion, id, backend, anfang.me)
     },
-    [backend, speicher.kontoId]
+    [backend, me, speicher.art, speicher.kontoId]
   )
   const [chats, setChats] = useState<EniChat[]>([])
   const [chatsZustand, setChatsZustand] = useState<'laden' | 'bereit' | 'fehler'>('laden')

@@ -64,6 +64,14 @@ const WochenberichtBlatt = lazy(() =>
     default: modul.WochenberichtVerbunden,
   }))
 )
+/**
+ * Der Kalorienzaehler steht unter dem Gewichtsdiagramm, also unter dem ersten
+ * Bildschirm, und laedt seine Zeilen selbst. Er haengt deshalb nicht am
+ * Startpfad.
+ */
+const EssenBereich = lazy(() =>
+  import('./components/essen/EssenBereich').then((modul) => ({ default: modul.EssenBereich }))
+)
 import { RivalitaetsTicker } from './components/duell/RivalitaetsTicker'
 import { AnsageHinweis } from './components/duell/AnsageHinweis'
 import { Benachrichtigungen } from './components/Benachrichtigungen'
@@ -638,6 +646,20 @@ function Tracker({
                 />
 
                 <Gewichtsdiagramm gewichte={zustand.gewichte} heute={heuteKey} />
+
+                {/* essen ist kein duellfeld: privat, grob geschaetzt, meist von
+                    ENI nach einem foto eingetragen. es steht unter dem
+                    gewichtsverlauf, auf dem telefon also unter dem ersten
+                    bildschirm, und haengt deshalb nicht am startpfad. */}
+                <Suspense fallback={null}>
+                  <EssenBereich
+                    art={backend.art}
+                    kontoId={kontoId}
+                    me={me}
+                    heute={heuteKey}
+                    onEni={backend.art === 'supabase' ? oeffneEni : undefined}
+                  />
+                </Suspense>
               </div>
             </div>
           </Activity>
