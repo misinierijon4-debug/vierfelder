@@ -634,6 +634,31 @@ eintragen und tragen im Abschnitt „essen“ das Abzeichen „externe KI“.
   `52 g`, `quelle = 'extern'`, Konto `erijon`); Testzeile anschließend gelöscht
   (Bestand wieder 0 Zeilen). Die Sperre gegen `db push` gilt unverändert weiter.
 
+## Edge Function `mahlzeit-mcp`: Claude-Connector (11.12.2026)
+
+MCP-Server für claude.ai (#108, `83a7962`): Claude trägt im Chat Mahlzeiten
+für Erijon ein (`quelle = 'extern'`), zeigt einen Tag an und löscht nur eigene
+`extern`-Einträge. Keine Migration, die Tabelle ist die aus dem Abschnitt
+davor. Das Geheimnis `MAHLZEIT_MCP_SECRET` steckt im Pfad, weil Claude bei
+eigenen Connectoren keinen Header mitschickt:
+`/functions/v1/mahlzeit-mcp/<MAHLZEIT_MCP_SECRET>`. In claude.ai unter
+Einstellungen → Connectors als eigener Connector, OAuth leer.
+
+- #108 gemergt (`83a7962`), Pages-Lauf grün.
+- Edge Function `mahlzeit-mcp` **Version 1**, eine Zeile aus **`83a7962`**
+  (`verify_jwt: false`, `status: ACTIVE`, `ezbr_sha256: f05f7715…f29`).
+- Vor dem Secret live: jeder Pfad → `503` (zu, solange das Geheimnis fehlt).
+- `MAHLZEIT_MCP_SECRET` unter Edge Functions → Secrets gesetzt (nicht im
+  Vault, den sehen Functions nicht; der Name muss genau stimmen). Danach live:
+  falscher Pfad → `404`.
+- Vor dem Merge lokal in Deno gestartet und mit dem offiziellen
+  `@modelcontextprotocol/sdk`-Client geprüft: initialize, tools/list,
+  eintragen, anzeigen, löschen, `kcal: 9999` → Werkzeugfehler, falscher Pfad →
+  `404`.
+
+Geheimnis tauschen: neuen Wert unter Edge Functions → Secrets setzen, dann die
+URL des Connectors in claude.ai anpassen. Kein neuer Deploy nötig.
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien
