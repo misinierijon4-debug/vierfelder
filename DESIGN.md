@@ -2215,3 +2215,37 @@ dauern in `src/lib/motion.ts`, `prefers-reduced-motion` über
 denen das redesign gebaut wurde (anti-slop-ui, frontend-design, impeccable,
 mobile-app-ui-design). Sie sind lesestoff für agenten und werden nicht gebaut;
 wo sie diesem dokument widersprechen, gilt dieses dokument.
+
+## 53. Nachtrag: essen bekommt einen eigenen tab (11.12.2026)
+
+Erijons wunsch: der kalorienzähler ist ihm wichtig und soll später eine ganze
+übersicht bekommen. Als karte unter dem gewichtsverlauf war er ein anhängsel
+des trackers, auf dem telefon erst nach zwei bildschirmen erreichbar. Er zieht
+in einen eigenen tab; inhalt, rechnung, daten und wertung bleiben, wie sie in
+abschnitt 51 stehen. Nur „unter dem gewicht, nicht im raster“ gilt nicht mehr.
+
+**Zwischen schlaf und abi.** Essen und schlaf sind die privaten körperwerte
+neben dem duell; „abi“ bleibt ganz rechts. Tracker, duell und schlaf behalten
+ihre plätze, wer die leiste blind kennt, verfehlt nichts. Das zeichen ist die
+schale mit dampf, dieselbe wie auf der karte.
+
+**Fünf tabs passen, gemessen.** Die schriften liegen im bündel, die breiten
+sind also auf jedem gerät dieselben: mit zeichen braucht die leiste rund
+315 px, ohne 225 px. Die knöpfe rücken dafür etwas zusammen (innenabstand 4
+statt 6 px, zeichen und wort 4 statt 6 px auseinander), zeichen erscheinen ab
+375 px breite, darunter stehen nur die wörter, unter 280 px stehen die tabs in
+einem raster mit drei spalten. Auch mit dem klausurpunkt am „abi“ bleibt an
+jeder grenze luft.
+
+**Der tab bleibt, wo man war.** „foto an ENI“ öffnet ENI als eigenen
+bildschirm, und der baut die anzeigetafel ab. Der offene tab liegt deshalb eine
+ebene höher (`App`), und der weg zurück führt wieder in den essen-tab statt auf
+den tracker. Dasselbe gilt jetzt für jeden tab, aus dem man ENI öffnet.
+
+**Laden erst beim hinsehen.** Der tab liegt wie die anderen als `<Activity>`
+im baum. Verborgen holt er nur seinen code, die zeilen lädt er, sobald er
+sichtbar wird, und bei jedem öffnen neu: was ENI oder die externe KI
+inzwischen eingetragen haben, steht dann schon da. Wer die app für einen haken
+öffnet, lädt kein essen mehr. Solange der code noch fehlt, steht der kopf der
+karte als platzhalter da. Fehlt die tabelle, sagt die karte das, statt einen
+leeren tab zu zeigen.

@@ -15,12 +15,20 @@ const TABS: Array<{ id: AppTab; label: string }> = [
   { id: 'tracker', label: 'tracker' },
   { id: 'duell', label: 'duell' },
   { id: 'schlaf', label: 'schlaf' },
+  // Next to sleep: both are private body values, not duel fields. Inserted
+  // before "abi" so the existing tabs keep their places.
+  { id: 'essen', label: 'essen' },
   // klausuren, noten und abiprognose: der tab heißt nach dem, worum es geht
   { id: 'noten', label: 'abi' },
 ]
 
 /** eigene kleine zeichen statt einer icon-bibliothek: sie liegen im startbündel
- * und haben dieselbe strichstärke wie die feldsymbole. */
+ * und haben dieselbe strichstärke wie die feldsymbole.
+ *
+ * Five tabs with icons need about 315px of bar (fonts are bundled, so this
+ * holds on every device): icons from a 375px viewport, plain labels below,
+ * and under 280px the labels move into a 3-column grid. Measure again with
+ * a browser before adding a tab or making a label longer. */
 const TAB_SYMBOLE: Record<AppTab, ReactNode> = {
   tracker: (
     <>
@@ -38,6 +46,13 @@ const TAB_SYMBOLE: Record<AppTab, ReactNode> = {
     </>
   ),
   schlaf: <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" />,
+  // Same steaming bowl as the badge on the essen card.
+  essen: (
+    <>
+      <path d="M3.5 11.5h17c0 4.7-3.8 8-8.5 8s-8.5-3.3-8.5-8z" />
+      <path d="M9 4.5c-1 1.2 1 2.3 0 3.5M15 4.5c-1 1.2 1 2.3 0 3.5" />
+    </>
+  ),
   noten: (
     <>
       <path d="M12 4.5 21 9l-9 4.5L3 9Z" />
@@ -77,7 +92,7 @@ export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hin
       aria-label="hauptbereiche"
       role="tablist"
       aria-orientation="horizontal"
-      className="relative mb-3 flex w-full gap-1 rounded-[14px] border border-linie bg-flaeche p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] max-[239px]:grid max-[239px]:grid-cols-2"
+      className="relative mb-3 flex w-full gap-1 rounded-[14px] border border-linie bg-flaeche p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] max-[279px]:grid max-[279px]:grid-cols-3"
     >
       {TABS.map(({ id, label }, index) => {
         const istAktiv = aktiverTab === id
@@ -92,7 +107,7 @@ export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hin
             tabIndex={istAktiv ? 0 : -1}
             onClick={() => onTabWechsel(id)}
             onKeyDown={(event) => wechslePerTastatur(event, index)}
-            className="relative flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-1.5 py-2 text-center text-[13px] font-semibold transition-colors duration-150 hover:text-kreide"
+            className="relative flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-1 py-2 text-center text-[13px] font-semibold transition-colors duration-150 hover:text-kreide"
             style={{
               color: istAktiv ? 'var(--kreide)' : 'var(--kreide-52)',
             }}
@@ -105,7 +120,7 @@ export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hin
                 style={{ border: '1px solid var(--linie-hell)' }}
               />
             )}
-            <span className="relative z-10 inline-flex items-center gap-1.5">
+            <span className="relative z-10 inline-flex items-center gap-1">
               <svg
                 width="14"
                 height="14"
@@ -116,7 +131,7 @@ export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hin
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className="hidden shrink-0 min-[340px]:inline-block"
+                className="hidden shrink-0 min-[375px]:inline-block"
               >
                 {TAB_SYMBOLE[id]}
               </svg>

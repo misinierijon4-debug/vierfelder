@@ -25,9 +25,9 @@ export type MahlzeitenSpeicher = {
 }
 
 /**
- * Ein Fehler mit einem Satz, den man zeigen kann. `fehlt` heisst: die Tabelle
- * ist in dieser Umgebung noch nicht angelegt. Dann blendet sich der Bereich
- * aus, statt einen Knopf anzubieten, der nie etwas speichert.
+ * An error carrying a sentence that can be shown. `fehlt` means the table does
+ * not exist in this environment yet; the essen tab then shows only a note
+ * instead of offering a button that never saves anything.
  */
 export class MahlzeitenFehler extends Error {
   readonly fehlt: boolean
