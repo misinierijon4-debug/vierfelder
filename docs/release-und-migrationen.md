@@ -602,6 +602,38 @@ läuft fest auf `ubuntu-24.04`. `ubuntu-latest` ist auf GitHub inzwischen 26.04,
 dafür hat Playwright 1.56.1 kein Chromium, und der Lauf brach schon beim
 Installieren ab.
 
+## Neue Migration `mahlzeiten_quelle_extern` und Edge Function `mahlzeit-import` (11.12.2026)
+
+Externe KI-Brücke (#106, `df19fae`): Mahlzeiten lassen sich nun auch von außen
+(z. B. über Muse oder Claude) per POST in `public.mahlzeiten` für Erijon
+eintragen und tragen im Abschnitt „essen“ das Abzeichen „externe KI“.
+
+**Eingespielt am 11.12.2026**:
+
+- #106 gemergt (`df19fae`), Pages-Lauf `48795519209` grün (bauen,
+  veröffentlichen).
+- Migration einzeln transaktional über die Supabase Management API angewandt und
+  in `supabase_migrations.schema_migrations` protokolliert:
+
+  | Datei | produktive Version |
+  |---|---|
+  | `20261211150000_mahlzeiten_quelle_extern.sql` | `20261211150000_mahlzeiten_quelle_extern` |
+
+  Vorher geprüft: `mahlzeiten_quelle_check` erlaubte `('eni', 'getippt')`, 0
+  Zeilen in `public.mahlzeiten`, letzte produktive Migration
+  `20261211124106_mahlzeiten`. Danach bestätigt: `mahlzeiten_quelle_check`
+  erlaubt `('eni', 'getippt', 'extern')`; alle vier RLS-Policies für
+  `authenticated` unverändert.
+- Server-Secret `MAHLZEIT_IMPORT_SECRET` im Projekt `ogxwazageufvalkocywh`
+  hinterlegt (nie im Repository).
+- Edge Function `mahlzeit-import` **Version 1**, eine Zeile aus **`df19fae`**
+  (`verify_jwt: false`, `status: ACTIVE`, `ezbr_sha256: 980c5fa6…1e3`).
+- Live-Smoketest per `net.http_post` aus der Datenbank: ohne Schlüssel → `401`,
+  falscher Schlüssel → `401`, `kcal: 5001` → `400`, gültiger Eintrag
+  (`779.6 kcal`, `51.5 g`) → `201` mit normalisierten Werten (`780 kcal`,
+  `52 g`, `quelle = 'extern'`, Konto `erijon`); Testzeile anschließend gelöscht
+  (Bestand wieder 0 Zeilen). Die Sperre gegen `db push` gilt unverändert weiter.
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien
