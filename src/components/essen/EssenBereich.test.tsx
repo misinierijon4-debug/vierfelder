@@ -134,12 +134,16 @@ describe('der essensbereich', () => {
     expect(screen.getByRole('region', { name: 'essen' })).toHaveTextContent('900kcal heute')
   })
 
-  it('blendet sich aus, solange die tabelle fehlt, und zeigt sonst den fehler', async () => {
+  it('sagt ohne knopf, dass die tabelle fehlt, und zeigt sonst den fehler', async () => {
     const fehlt = speicherMit([])
     fehlt.lade.mockRejectedValue(new MahlzeitenFehler('essen ist in dieser umgebung noch nicht angelegt.', true))
     const { unmount } = zeige(fehlt, vi.fn())
     await waitFor(() => expect(fehlt.lade).toHaveBeenCalled())
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'essen' })).not.toBeInTheDocument())
+    // In its own tab the card must not vanish into an empty panel, and it must
+    // not offer a button that never saves.
+    const bereich = await screen.findByRole('region', { name: 'essen' })
+    await waitFor(() => expect(bereich).toHaveTextContent('essen ist in dieser umgebung noch nicht angelegt.'))
+    expect(within(bereich).queryByRole('button')).not.toBeInTheDocument()
     unmount()
 
     const kaputt = speicherMit([])

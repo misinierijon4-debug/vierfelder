@@ -65,9 +65,8 @@ const WochenberichtBlatt = lazy(() =>
   }))
 )
 /**
- * Der Kalorienzaehler steht unter dem Gewichtsdiagramm, also unter dem ersten
- * Bildschirm, und laedt seine Zeilen selbst. Er haengt deshalb nicht am
- * Startpfad.
+ * The calorie counter has its own tab and loads its rows itself, so it stays
+ * off the start path: the chunk arrives while the tab is still hidden.
  */
 const EssenBereich = lazy(() =>
   import('./components/essen/EssenBereich').then((modul) => ({ default: modul.EssenBereich }))
@@ -90,6 +89,12 @@ export function App() {
   const route = useRoute()
   const [wechselNr, setWechselNr] = useState(0)
   const [duellStand, setDuellStand] = useState<DuellKontext | null>(null)
+  /**
+   * The open tab lives above `Tracker`: opening ENI unmounts it, and coming
+   * back from "foto an ENI" must land in the essen tab again, not on the
+   * tracker.
+   */
+  const [aktiverTab, setAktiverTab] = useState<AppTab>('tracker')
 
   /**
    * am konto festmachen, nicht am session-objekt: getSession() und
@@ -127,6 +132,8 @@ export function App() {
       key={trackerKey}
       backend={backend}
       kontoId={kontoId}
+      aktiverTab={aktiverTab}
+      onTabWechsel={setAktiverTab}
       onWechsel={() => setWechselNr((n) => n + 1)}
       onDuellStand={setDuellStand}
     />
@@ -136,11 +143,15 @@ export function App() {
 function Tracker({
   backend,
   kontoId,
+  aktiverTab,
+  onTabWechsel,
   onWechsel,
   onDuellStand,
 }: {
   backend: Backend
   kontoId: string | null
+  aktiverTab: AppTab
+  onTabWechsel: (tab: AppTab) => void
   onWechsel: () => void
   onDuellStand?: (stand: DuellKontext) => void
 }) {
@@ -185,7 +196,6 @@ function Tracker({
   } = useTracker(backend)
   const bereit = ladezustand === 'bereit'
   const [heute, setHeute] = useState(() => new Date())
-  const [aktiverTab, setAktiverTab] = useState<AppTab>('tracker')
   const [undoFuer, setUndoFuer] = useState<AreaId | null>(null)
   const [detail, setDetail] = useState<Tagesauswahl | null>(null)
   const [kalenderOffen, setKalenderOffen] = useState(false)
@@ -204,11 +214,11 @@ function Tracker({
   const rasterRef = useRef<HTMLDivElement>(null)
 
   const wechsleTabMitFokus = useCallback((tab: AppTab) => {
-    setAktiverTab(tab)
+    onTabWechsel(tab)
     window.requestAnimationFrame(() => {
       document.getElementById(hauptbereichTabId(tab))?.focus()
     })
-  }, [])
+  }, [onTabWechsel])
 
   const heuteKey = useMemo(() => toKey(heute), [heute])
   const woche = useMemo(() => weekDays(heute), [heute])
@@ -256,9 +266,9 @@ function Tracker({
   const abiAusAdresse = useAbiAdresse()
   useEffect(() => {
     if (!abiAusAdresse) return
-    setAktiverTab('noten')
+    onTabWechsel('noten')
     verlasseAbi()
-  }, [abiAusAdresse])
+  }, [abiAusAdresse, onTabWechsel])
 
   // nur die nächste eigene klausur geht an ENI, nicht der ganze plan
   const eniKlausurStand = useMemo(
@@ -489,7 +499,7 @@ function Tracker({
           )}
 
           {/* Tab-Navigation */}
-          <TabLeiste aktiverTab={aktiverTab} onTabWechsel={setAktiverTab} hinweise={tabHinweise} />
+          <TabLeiste aktiverTab={aktiverTab} onTabWechsel={onTabWechsel} hinweise={tabHinweise} />
 
           {/* mindestens eine zeile freihalten; lange statusmeldungen duerfen bei
               grosser schrift umbrechen, statt abgeschnitten zu werden. */}
@@ -558,7 +568,7 @@ function Tracker({
           inert={!bereit}
           aria-busy={!bereit}
         >
-          {/* alle vier tabs bleiben im baum. ein verborgener tab ist schon
+          {/* alle tabs bleiben im baum. ein verborgener tab ist schon
               fertig gerendert, wenn man zu ihm wechselt, und behaelt seinen
               zustand; react rechnet ihn mit niedrigster prioritaet nach, er
               haelt also keinen tap im sichtbaren tab auf. */}
@@ -628,8 +638,8 @@ function Tracker({
                 />
               </div>
 
-              {/* rechte spalte: der verlauf — geteiltes wochenraster,
-                  gewichtsverlauf, essen. auf dem telefon darunter. */}
+              {/* rechte spalte: der verlauf — geteiltes wochenraster und
+                  gewichtsverlauf. auf dem telefon darunter. */}
               <div ref={rasterRef} className="min-w-0">
                 {/* der weg in die vergangenheit sitzt über dem raster, weil das
                     raster die woche ist, die er verschiebt */}
@@ -670,20 +680,6 @@ function Tracker({
                 />
 
                 <Gewichtsdiagramm gewichte={zustand.gewichte} heute={heuteKey} />
-
-                {/* essen ist kein duellfeld: privat, grob geschaetzt, meist von
-                    ENI nach einem foto eingetragen. es steht unter dem
-                    gewichtsverlauf, auf dem telefon also unter dem ersten
-                    bildschirm, und haengt deshalb nicht am startpfad. */}
-                <Suspense fallback={null}>
-                  <EssenBereich
-                    art={backend.art}
-                    kontoId={kontoId}
-                    me={me}
-                    heute={heuteKey}
-                    onEni={backend.art === 'supabase' ? oeffneEni : undefined}
-                  />
-                </Suspense>
               </div>
             </div>
           </Activity>
@@ -720,6 +716,24 @@ function Tracker({
                 onVerlaufErneut={phasenNeuLaden}
                 onBerichtOeffnen={oeffneBericht}
               />
+            </div>
+          </Activity>
+
+          {/* Food is not a duel field: private, roughly estimated, mostly
+              entered by ENI after a photo. While hidden, the tab only fetches
+              its code; its rows load each time it becomes visible, because
+              <Activity> runs effects only then. */}
+          <Activity mode={aktiverTab === 'essen' ? 'visible' : 'hidden'}>
+            <div className="tab-eingang mx-auto w-full lg:max-w-[580px]">
+              <Suspense fallback={<EssenPlatzhalter />}>
+                <EssenBereich
+                  art={backend.art}
+                  kontoId={kontoId}
+                  me={me}
+                  heute={heuteKey}
+                  onEni={backend.art === 'supabase' ? oeffneEni : undefined}
+                />
+              </Suspense>
             </div>
           </Activity>
 
@@ -813,6 +827,22 @@ function EniStartzustand() {
         </div>
         <div className="h-6" />
       </div>
+    </div>
+  )
+}
+
+/**
+ * Shown while the essen chunk is still loading: the head of the card that
+ * follows, so the tab is never blank and nothing jumps when it arrives.
+ */
+function EssenPlatzhalter() {
+  return (
+    <div className="karte flex items-center gap-2.5 px-3.5 py-3 min-[360px]:gap-3" aria-busy="true">
+      <span aria-hidden="true" className="feld-badge" />
+      <span className="display min-w-0 flex-1 truncate text-[20px] font-semibold lowercase leading-tight text-kreide-60">
+        essen
+      </span>
+      <span className="shrink-0 text-[12px] text-kreide-52">kcal heute</span>
     </div>
   )
 }

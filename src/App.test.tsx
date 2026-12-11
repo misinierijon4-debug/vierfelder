@@ -13,6 +13,15 @@ vi.mock('./lib/supabase', async (importOriginal) => ({
   hatSupabase: false,
 }))
 
+// ENI itself is not under test here, only the way there and back
+vi.mock('./components/eni/EniTor', () => ({
+  EniTor: ({ onZurueck }: { onZurueck: () => void }) => (
+    <button type="button" onClick={onZurueck}>
+      zurück aus ENI
+    </button>
+  ),
+}))
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
@@ -164,5 +173,38 @@ describe('Tabs', () => {
     await user.click(screen.getByRole('tab', { name: 'schlaf' }))
     expect(ausgeblendet(nacht)).toBe(false)
     expect(nacht).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('zeigt essen im eigenen tab und nicht mehr im tracker', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    const lernen = await screen.findByRole('button', { name: /^lernen, heute/ })
+    // the tracker no longer carries the essen card
+    expect(screen.queryByRole('region', { name: 'essen' })).toBeNull()
+
+    await user.click(screen.getByRole('tab', { name: 'essen' }))
+    expect(screen.getByRole('tab', { name: 'essen' })).toHaveAttribute('aria-selected', 'true')
+    const essen = await screen.findByRole('region', { name: 'essen' })
+    expect(ausgeblendet(essen)).toBe(false)
+    expect(ausgeblendet(lernen)).toBe(true)
+    // prototype: entering by hand works, there is no photo for ENI
+    expect(await screen.findByRole('button', { name: 'essen eintragen' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'foto an ENI' })).toBeNull()
+  })
+
+  it('kommt von ENI in denselben tab zurueck', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+
+    await screen.findByRole('button', { name: /^lernen, heute/ })
+    await user.click(screen.getByRole('tab', { name: 'essen' }))
+    await user.click(screen.getAllByRole('button', { name: 'ENI öffnen' })[0]!)
+    await user.click(await screen.findByRole('button', { name: 'zurück aus ENI' }))
+
+    // the tracker is rebuilt after ENI, the chosen tab is not lost
+    await screen.findByRole('button', { name: /^lernen, heute/, hidden: true })
+    expect(screen.getByRole('tab', { name: 'essen' })).toHaveAttribute('aria-selected', 'true')
+    expect(ausgeblendet(await screen.findByRole('region', { name: 'essen' }))).toBe(false)
   })
 })

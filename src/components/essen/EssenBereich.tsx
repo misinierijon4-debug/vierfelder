@@ -60,13 +60,13 @@ function Schale() {
 }
 
 /**
- * Der Kalorienzaehler unter dem Gewicht: was heute gegessen wurde, die Summe
- * und der Schnitt der Tage davor. Eingetragen wird meist ueber ENI — Foto
- * schicken, Schaetzung lesen, auf der Karte tippen —, hier lassen sich die
- * Eintraege korrigieren, loeschen und von Hand ergaenzen.
+ * The calorie counter, the content of the essen tab: what was eaten today,
+ * the sum and the average of the days before. Most entries come from ENI
+ * (send a photo, read the estimate, tap the card); here they can be
+ * corrected, deleted and added by hand.
  *
- * Er liegt nicht im Startbuendel und laedt seine Zeilen selbst: wer nur einen
- * Haken setzen will, wartet nicht auf das Essen von gestern.
+ * It is not part of the start bundle and loads its rows itself: whoever only
+ * wants to tick a field does not wait for yesterday's meals.
  */
 export const EssenBereich = memo(function EssenBereich({
   art,
@@ -134,7 +134,18 @@ export const EssenBereich = memo(function EssenBereich({
     setEntwurf({ name: m.name, kcal: String(m.kcal), protein: m.protein === null ? '' : String(m.protein) })
   }, [])
 
-  if (!speicher || fehlt) return null
+  if (!speicher) return null
+  // Without the table there is nothing to save. In its own tab an empty panel
+  // would look broken, so say why instead of offering a button that never saves.
+  if (fehlt) {
+    return (
+      <section aria-label="essen" className="karte px-3.5 py-3">
+        <p className="text-pretty text-[12px] leading-snug text-kreide-52">
+          essen ist in dieser umgebung noch nicht angelegt.
+        </p>
+      </section>
+    )
+  }
 
   const mahlzeiten = stand.art === 'bereit' ? stand.mahlzeiten : []
   const liste = mahlzeitenAm(mahlzeiten, heute)
@@ -228,7 +239,7 @@ export const EssenBereich = memo(function EssenBereich({
   const kopfZeile = [protein, schnittText].filter(Boolean).join(' · ')
 
   return (
-    <section aria-label="essen" className="karte mt-3 overflow-hidden">
+    <section aria-label="essen" className="karte overflow-hidden">
       {/* kopf wie bei gewicht und den feldern: zeichen, wort, darunter die
           nebenzahlen, rechts die summe des tages */}
       <div className="flex items-center gap-2.5 px-3.5 py-3 min-[360px]:gap-3">

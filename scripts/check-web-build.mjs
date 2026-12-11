@@ -323,6 +323,10 @@ const INITIAL_GZIP_BUDGET = 243 * 1024
 // vorher 330061, nachher 335312 Byte gzip; initial 246009 auf 246097,
 // innerhalb der initialen Grenze. Dafuer 6 KiB kontrollierter Spielraum;
 // beide Grenzen bleiben harte Buildfehler.
+// Essen as its own tab (tab entry, bowl icon, placeholder, tab state in App):
+// the counter itself stays in its lazy chunk. Pages build before 246547
+// initial / 336434 total, after 246709 / 336637 bytes gzip. No budget change;
+// only about 250 bytes of the total budget are left.
 const GESAMT_GZIP_BUDGET = 329 * 1024
 if (initialGzip > INITIAL_GZIP_BUDGET) {
   throw new Error(

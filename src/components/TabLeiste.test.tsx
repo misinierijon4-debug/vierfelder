@@ -24,13 +24,14 @@ describe('hauptbereich-tabs', () => {
     const tabs = screen.getAllByRole('tab')
     const leiste = screen.getByRole('tablist', { name: 'hauptbereiche' })
 
-    expect(tabs).toHaveLength(4)
-    expect(leiste.className).toContain('max-[239px]:grid-cols-2')
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['tracker', 'duell', 'schlaf', 'essen', 'abi'])
+    expect(leiste.className).toContain('max-[279px]:grid-cols-3')
     expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([
       screen.getByRole('tab', { name: 'tracker' }),
     ])
     for (const tab of tabs) expect(tab.getAttribute('aria-controls')).toBe(HAUPTBEREICH_PANEL_ID)
     expect(screen.getByRole('tab', { name: 'tracker' }).id).toBe(hauptbereichTabId('tracker'))
+    expect(screen.getByRole('tab', { name: 'essen' }).id).toBe(hauptbereichTabId('essen'))
   })
 
   it('aktiviert und fokussiert mit pfeilen sowie home und end', async () => {
@@ -49,6 +50,10 @@ describe('hauptbereich-tabs', () => {
     expect(document.activeElement).toBe(tracker)
     await user.keyboard('{ArrowLeft}')
     expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'abi' }))
+    // essen sits between schlaf and abi
+    await user.keyboard('{ArrowLeft}')
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'essen' }))
+    expect(screen.getByRole('tab', { name: 'essen' }).getAttribute('aria-selected')).toBe('true')
     await user.keyboard('{Home}')
     expect(document.activeElement).toBe(tracker)
   })
