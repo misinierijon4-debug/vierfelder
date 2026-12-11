@@ -2,6 +2,8 @@ import type { Backend } from './backend'
 import { ANSAGE_FEHLERTEXT, ANSAGE_STUFEN, NEUE_ANSAGE_FELDER, ansageFehlerAus } from './ansagen'
 import type { AnsageFeld, AnsageStufe } from './ansagen'
 import { toKey } from './dates'
+import { formatKcal, pruefeEntwurf } from './mahlzeiten'
+import type { MahlzeitenSpeicher } from './mahlzeitenSpeicher'
 import { baueEinheit } from './tracker'
 import type { AreaId, UserId } from './types'
 
@@ -13,26 +15,30 @@ import type { AreaId, UserId } from './types'
  * sieht davon nichts: geschrieben wird mit genau dem Backend und denselben
  * Regeln, mit denen auch der Tracker schreibt, in beiden Datenmodi.
  *
- * Vier Dinge gehen, alle nur fuer die eigene Person:
+ * Fuenf Dinge gehen, alle nur fuer die eigene Person:
  *
  *   einheit     eine Durchfuehrung in lernen, gym, boxen oder lesen, optional
  *               mit Minuten (Seiten beim Lesen)
  *   gewicht     das Gewicht eines Tages
+ *   essen       eine Mahlzeit mit ENIs Kalorienschaetzung, meist nach einem
+ *               Foto; geschrieben wird sie in `mahlzeiten`, nicht in den Tracker
  *   ansage      eine Ansage an den anderen; ob sie gilt, entscheidet der Server
  *   erinnerung  ein Eintrag in ENIs Gedaechtnis: eine Aufgabe (mit Frist
  *               meldet sich die App am Morgen per Push), vorlaeufiger
  *               Kontext, eine Vorliebe oder eine bewaehrte Methode
  *
- * Tage einer Einheit oder des Gewichts gehen nur rueckwaerts und hoechstens
- * eine Woche weit; die Frist einer Erinnerung nur vorwaerts, hoechstens ein
+ * Tage einer Einheit, des Gewichts oder einer Mahlzeit gehen nur rueckwaerts
+ * und hoechstens eine Woche weit; die Frist einer Erinnerung nur vorwaerts, hoechstens ein
  * Jahr. Was hier nicht durchgeht, wird keine Karte, sondern ein ehrlicher Satz.
  */
 export type ErinnerungsArt = 'aufgabe' | 'aktuell' | 'profil' | 'erfahrung'
 export type ErinnerungsAktion = { typ: 'erinnerung'; art: ErinnerungsArt; text: string; bis: string | null }
+export type EssensAktion = { typ: 'essen'; tag: string; name: string; kcal: number; protein: number | null }
 export type EniAktion =
   | { typ: 'einheit'; bereich: AreaId; tag: string; wert: number | null }
   | { typ: 'gewicht'; tag: string; kg: number }
   | { typ: 'ansage'; feld: AnsageFeld; stufe: AnsageStufe }
+  | EssensAktion
   | ErinnerungsAktion
 
 export type AktionsUrteil = { ok: true; aktion: EniAktion } | { ok: false; grund: string }
@@ -128,6 +134,14 @@ export function pruefeAktion(quelle: string, jetzt: Date = new Date()): AktionsU
     return { ok: true, aktion: { typ: 'gewicht', tag, kg } }
   }
 
+  if (roh.typ === 'essen') {
+    const tag = liesTag(roh.tag, jetzt)
+    if (!tag) return { ok: false, grund: `eintragen geht nur für heute und die ${RUECKBLICK_TAGE - 1} tage davor.` }
+    const urteil = pruefeEntwurf({ name: roh.name, kcal: roh.kcal, protein: roh.protein })
+    if (!urteil.ok) return { ok: false, grund: urteil.grund }
+    return { ok: true, aktion: { typ: 'essen', tag, ...urteil.entwurf } }
+  }
+
   if (roh.typ === 'ansage') {
     const feld = roh.feld as AnsageFeld
     const stufe = roh.stufe as AnsageStufe
@@ -179,6 +193,11 @@ export function beschreibeAktion(aktion: EniAktion, jetzt: Date = new Date()): s
   if (aktion.typ === 'gewicht') {
     return `${aktion.kg.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg · ${tagText(aktion.tag, jetzt)}`
   }
+  if (aktion.typ === 'essen') {
+    // die tilde sagt auf der karte, was ENI im text sagt: geschaetzt, nicht gewogen
+    const protein = aktion.protein === null ? '' : ` · ${aktion.protein} g protein`
+    return `${aktion.name} · ~${formatKcal(aktion.kcal)} kcal${protein} · ${tagText(aktion.tag, jetzt)}`
+  }
   if (aktion.typ === 'erinnerung') {
     const kopf = aktion.art === 'aufgabe' ? 'aufgabe' : aktion.art === 'aktuell' ? 'merken, gerade aktuell' : 'merken'
     return [kopf, aktion.text, aktion.bis ? fristText(aktion.bis, jetzt) : ''].filter(Boolean).join(' · ')
@@ -217,7 +236,7 @@ export async function aktionsId(nachrichtId: string, nr: number): Promise<string
 
 /** fuehrt einen bestaetigten vorschlag aus. wirft mit einem satz, der auf die karte passt */
 export async function fuehreAktionAus(
-  aktion: Exclude<EniAktion, ErinnerungsAktion>,
+  aktion: Exclude<EniAktion, ErinnerungsAktion | EssensAktion>,
   id: string,
   backend: Pick<Backend, 'schreibeEinheit' | 'schreibeGewicht' | 'sageAn'>,
   me: UserId,
@@ -252,5 +271,36 @@ export async function fuehreErinnerungAus(
     await schreibe(id, aktion)
   } catch {
     throw new Error('hat nicht geklappt. versuch es gleich noch einmal.')
+  }
+}
+
+/**
+ * Eine Mahlzeit eintragen, die ENI geschaetzt und die Person bestaetigt hat.
+ * Sie geht nicht durch den Tracker, sondern in den eigenen Speicher fuer
+ * Essen; die feste Id macht einen zweiten Tipp harmlos.
+ */
+export async function fuehreEssenAus(
+  aktion: EssensAktion,
+  id: string,
+  speicher: Pick<MahlzeitenSpeicher, 'legeAn'> | null,
+  jetzt: Date = new Date(),
+): Promise<void> {
+  if (!speicher) throw new Error('essen eintragen geht nur mit anmeldung.')
+  try {
+    await speicher.legeAn({
+      id,
+      tag: aktion.tag,
+      name: aktion.name,
+      kcal: aktion.kcal,
+      protein: aktion.protein,
+      quelle: 'eni',
+      erstellt: jetzt.toISOString(),
+    })
+  } catch (fehler) {
+    throw new Error(
+      fehler instanceof Error && fehler.name === 'MahlzeitenFehler'
+        ? fehler.message
+        : 'hat nicht geklappt. versuch es gleich noch einmal.'
+    )
   }
 }
