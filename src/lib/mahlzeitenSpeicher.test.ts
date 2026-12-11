@@ -16,9 +16,13 @@ describe('mahlzeiten im prototyp', () => {
   it('legt an, laedt ab einem tag und trennt die personen', async () => {
     const erijon = lokaleMahlzeiten('erijon')
     await erijon.legeAn(mahlzeit('a', '2026-12-11'))
+    await erijon.legeAn({ ...mahlzeit('ext', '2026-12-11', 780), quelle: 'extern' })
     await erijon.legeAn(mahlzeit('alt', '2026-12-01'))
     await lokaleMahlzeiten('koray').legeAn(mahlzeit('k'))
-    expect((await erijon.lade('2026-12-04')).map((m) => m.id)).toEqual(['a'])
+    expect((await erijon.lade('2026-12-04')).map((m) => [m.id, m.quelle])).toEqual([
+      ['a', 'getippt'],
+      ['ext', 'extern'],
+    ])
     expect((await lokaleMahlzeiten('koray').lade('2026-12-04')).map((m) => m.id)).toEqual(['k'])
   })
 
@@ -73,10 +77,13 @@ function klientMit(ergebnis: { data?: unknown; error?: { code?: string; message?
 
 describe('mahlzeiten mit anmeldung', () => {
   it('laedt nur die eigenen zeilen ab dem tag, aelteste zuerst', async () => {
-    const zeile = { id: 'a', tag: '2026-12-11', name: 'Döner', kcal: 1050, protein: 45, quelle: 'eni', erstellt: '2026-12-11T12:05:00+00:00' }
-    const { klient, aufrufe } = klientMit({ data: [zeile] })
+    const zeilen = [
+      { id: 'a', tag: '2026-12-11', name: 'Döner', kcal: 1050, protein: 45, quelle: 'eni', erstellt: '2026-12-11T12:05:00+00:00' },
+      { id: 'b', tag: '2026-12-11', name: 'Bowl', kcal: 780, protein: 42, quelle: 'extern', erstellt: '2026-12-11T13:15:00+00:00' },
+    ]
+    const { klient, aufrufe } = klientMit({ data: zeilen })
     const mahlzeiten = await supabaseMahlzeiten('konto-1', klient).lade('2026-12-04')
-    expect(mahlzeiten).toEqual([{ ...zeile }])
+    expect(mahlzeiten).toEqual(zeilen)
     expect(aufrufe).toContainEqual(['from', ['mahlzeiten']])
     expect(aufrufe).toContainEqual(['eq', ['user_id', 'konto-1']])
     expect(aufrufe).toContainEqual(['gte', ['tag', '2026-12-04']])

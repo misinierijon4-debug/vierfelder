@@ -37,3 +37,8 @@ verify_jwt = true
 
 [functions.aktivitaets-erinnerung]
 verify_jwt = false
+
+# External meal import bridge: authenticated via MAHLZEIT_IMPORT_SECRET header.
+[functions.mahlzeit-import]
+verify_jwt = false
+
