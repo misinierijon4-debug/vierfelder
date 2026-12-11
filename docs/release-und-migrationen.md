@@ -567,6 +567,41 @@ Lage), dann Pages. Eine andere Reihenfolge schadet nicht: Ohne Tabelle blendet
 die App den Abschnitt aus (PGRST205), die Lage sagt „Essen: nicht lesbar“, und
 eine Karte meldet „essen ist in dieser umgebung noch nicht angelegt.“
 
+**Eingespielt am 11.12.2026** in dieser Reihenfolge:
+
+- Migration einzeln per `apply_migration`:
+
+  | Datei | produktive Version |
+  |---|---|
+  | `20261211120000_mahlzeiten.sql` | `20261211124106_mahlzeiten` |
+
+  Vorher gelesen: `public.mahlzeiten` und `mahlzeiten_erstellt_fest()` gab es
+  nicht, zwei Duellprofile, letzte produktive Migration
+  `20261026134425_abitur_termine` (lokal und produktiv gleich weit). Danach:
+  RLS an, vier Policies, `authenticated` hat select/insert/update/delete,
+  `anon` nichts, Trigger `mahlzeiten_erstellt`, Index
+  `mahlzeiten_nutzer_tag_idx`. Vertragstest als `authenticated` in einem
+  absichtlich abgebrochenen Block: erijon legt an (`erstellt` von der
+  Datenbank, auch beim Ändern), dieselbe id noch einmal → 23505, fremd anlegen
+  und Übergabe an koray verweigert, leerer Name und 5001 kcal abgelehnt; koray
+  sieht, ändert und löscht nichts davon; `anon` verweigert. Alles
+  zurückgerollt, die Tabelle hat danach 0 Zeilen. Supabase-Sicherheitshinweise:
+  nichts zu `mahlzeiten`.
+- #102 gemergt (`4591c5c`), Pages-Lauf `48784828319` grün (bauen,
+  veröffentlichen); die Seite liefert den Chunk `EssenBereich` aus.
+- `eni` **Version 59**, eine Zeile aus **`4591c5c`** (`verify_jwt: true`).
+  Version 58 war `0ffe4ac`; gegen sie ändern sich nur `eniCharakter.ts` (Karte
+  `essen` in `AKTIONEN`) und `eniLage.ts` (Abschnitt Essen). Vorher lokal in
+  Deno mit derselben Zeile: `{pruefen: true}` → 200, ohne Anmeldung → 401.
+  Danach per `net.http_post` mit dem publizierbaren Schlüssel:
+  `{pruefen: true}` → 200, `bereit: true`; Log `booted (time: 30ms)` ohne
+  Fehler. Zurückrollen: dieselbe Zeile mit `0ffe4ac`.
+
+Nebenbei: Die Browserprüfung `rollen-popup` (`.github/workflows/eni-popup.yml`)
+läuft fest auf `ubuntu-24.04`. `ubuntu-latest` ist auf GitHub inzwischen 26.04,
+dafür hat Playwright 1.56.1 kein Chromium, und der Lauf brach schon beim
+Installieren ab.
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien
