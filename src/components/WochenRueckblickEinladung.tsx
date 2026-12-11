@@ -139,7 +139,7 @@ export function WochenRueckblickEinladung({
   return (
     <section
       aria-label="wochenrückblick einladung"
-      className="mt-3 border-y border-linie bg-flaeche/45 px-3 py-3 text-kreide"
+      className="karte mb-3 p-4 text-kreide"
     >
       <p className="text-[13px] font-semibold leading-5 text-pretty">
         {WOCHENBERICHT_VORLAGE}
@@ -148,17 +148,17 @@ export function WochenRueckblickEinladung({
         {bereich(naechste.wochenbeginn)}
         {` · ${anzahl} ${anzahl === 1 ? 'offene Woche' : 'offene Wochen'}`}
       </p>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+      <div className="mt-2.5 flex flex-wrap gap-2">
         <button
           type="button"
-          className="min-h-11 px-0.5 text-[12px] font-semibold underline decoration-linie-hell underline-offset-4"
+          className="inline-flex min-h-11 items-center rounded-[10px] bg-flaeche-hoch px-3.5 text-[12px] font-semibold text-kreide transition-colors hover:bg-flaeche-hell"
           onClick={() => oeffnen(naechste.wochenbeginn)}
         >
           Woche ansehen
         </button>
         <button
           type="button"
-          className="min-h-11 px-0.5 text-[12px] text-kreide-60 underline decoration-linie-hell underline-offset-4 disabled:opacity-50"
+          className="inline-flex min-h-11 items-center rounded-[10px] border border-linie px-3.5 text-[12px] text-kreide-60 transition-colors hover:border-linie-hell hover:text-kreide disabled:opacity-50"
           disabled={schliessendeWoche !== null}
           onClick={() => void schliessen(naechste)}
         >

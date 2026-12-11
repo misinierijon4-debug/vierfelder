@@ -79,8 +79,8 @@ export const Gewichtsdiagramm = memo(function Gewichtsdiagramm({ gewichte, heute
         aria-labelledby="gewicht-titel"
         initial={reduced ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: reduced ? 0 : 0.28, ease: EASE }}
-        className="mt-3 border-t border-linie pt-2.5"
+        transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}
+        className="karte mt-3 px-4 py-3.5"
       >
         <h2 id="gewicht-titel" className="sr-only">
           gewichtsverlauf
@@ -97,11 +97,11 @@ export const Gewichtsdiagramm = memo(function Gewichtsdiagramm({ gewichte, heute
       aria-labelledby="gewicht-titel"
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.28, ease: EASE }}
-      className="mt-3"
+      transition={{ duration: reduced ? 0 : 0.24, ease: EASE }}
+      className="karte mt-3 p-4"
     >
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <div className="flex items-center gap-1">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <div className="inline-flex items-center gap-0.5 rounded-[10px] border border-linie bg-grund/75 p-0.5">
           <h2 id="gewicht-titel" className="sr-only">
             gewichtsverlauf
           </h2>
@@ -112,10 +112,10 @@ export const Gewichtsdiagramm = memo(function Gewichtsdiagramm({ gewichte, heute
               aria-label={f.ariaLabel}
               aria-pressed={gewaehlt === f.wert}
               onClick={() => setGewaehlt(f.wert)}
-              className={`flex min-h-11 min-w-11 items-center justify-center px-1 text-[12px] transition-colors duration-200 ${
+              className={`flex min-h-11 min-w-11 items-center justify-center rounded-[10px] px-2 text-[12px] transition-colors duration-150 ${
                 gewaehlt === f.wert
-                  ? 'font-bold underline decoration-2 underline-offset-4'
-                  : ''
+                  ? 'bg-flaeche-hoch font-bold underline decoration-2 underline-offset-4'
+                  : 'hover:text-kreide'
               }`}
               style={{ color: gewaehlt === f.wert ? 'var(--kreide)' : 'var(--kreide-52)' }}
             >

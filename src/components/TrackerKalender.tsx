@@ -114,7 +114,7 @@ export const TrackerKalender = memo(function TrackerKalender({
           </h2>
 
           <div className="flex min-w-0 items-center justify-end gap-1.5 text-[11px] text-kreide-52">
-            <span className="size-2 shrink-0 rounded-[1px]" style={{ backgroundColor: person.farbe }} aria-hidden="true" />
+            <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: person.farbe }} aria-hidden="true" />
             <span className="truncate">{person.name}</span>
           </div>
         </header>
@@ -185,7 +185,7 @@ export const TrackerKalender = memo(function TrackerKalender({
                             aria-pressed={istGewaehlt}
                             aria-label={`${DATUM.format(datum)}, ${status}`}
                             onClick={() => onTagWaehlen(tag)}
-                            className={`flex min-h-[72px] min-w-0 flex-col items-center justify-start rounded-[2px] pt-1 focus-visible:outline-none ${
+                            className={`flex min-h-[72px] min-w-0 flex-col items-center justify-start rounded-[10px] pt-1 focus-visible:outline-none ${
                               istZukunft ? 'cursor-default opacity-25' : 'hover:bg-flaeche/60'
                             }`}
                           >

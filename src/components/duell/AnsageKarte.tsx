@@ -65,34 +65,42 @@ export const AnsageKarte = memo(function AnsageKarte({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: ANSAGE.schritt, ease: EASE }}
       aria-labelledby={titelId}
-      className={`relative overflow-hidden border-b border-linie ${leise ? '' : 'bg-flaeche/40'}`}
+      className={`relative overflow-hidden rounded-[20px] border ${leise ? 'border-linie bg-flaeche/70' : 'karte'}`}
+      style={
+        !leise
+          ? {
+              borderColor: `color-mix(in srgb, ${an.farbe} 28%, var(--linie))`,
+              backgroundImage: `radial-gradient(240px 120px at 8% 0%, color-mix(in srgb, ${an.farbe} 9%, transparent), transparent 72%)`,
+            }
+          : undefined
+      }
     >
       {/* die kante gehört der person, die liefern muss — wie der stand darunter */}
       <div className={leise ? 'h-[2px]' : 'h-[3px]'} style={{ background: an.farbe }} aria-hidden="true" />
-      <div className="px-4 pb-3 pt-2.5">
+      <div className="px-4 pb-3.5 pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[12px] text-kreide-60">
           <span>{ansage.von === me ? `du forderst ${an.name} heraus` : `${von.name} fordert dich heraus`}</span>
           {v2 ? (
-            <span className="tnum">
+            <span className="tnum text-[11px] text-kreide-52">
               {gekontert ? 'gekontert' : STUFEN_TEXT[ansage.stufe ?? 'sicher']} · {einsatz} {einsatz === 1 ? 'punkt' : 'punkte'}
             </span>
           ) : (
-            <span>{fristText(ansage)}</span>
+            <span className="text-[11px] text-kreide-52">{fristText(ansage)}</span>
           )}
         </div>
 
-        <div className="mt-1 flex items-end justify-between gap-3">
+        <div className="mt-1.5 flex items-end justify-between gap-3">
           <h4
             id={titelId}
-            className={`display flex min-w-0 items-baseline gap-1.5 font-bold leading-none text-kreide [overflow-wrap:anywhere] ${leise ? 'text-[22px]' : 'text-[30px]'}`}
+            className={`display flex min-w-0 items-baseline gap-1.5 font-bold leading-none text-kreide [overflow-wrap:anywhere] ${leise ? 'text-[22px]' : 'text-[28px]'}`}
           >
-            <span className="tnum text-[0.6em] text-kreide-60">{ansage.ziel}×</span>{' '}
+            <span className="tnum text-[0.65em] text-kreide-60">{ansage.ziel}×</span>{' '}
             <span>{ANSAGE_WORT[ansage.feld]}</span>
             <Feldsymbol feld={ANSAGE_SYMBOL[ansage.feld]} size={leise ? 18 : 22} className="shrink-0 self-center text-kreide-60" />
           </h4>
           {!gegen && (
             <span
-              className={`display tnum shrink-0 font-bold leading-none ${leise ? 'text-[22px]' : 'text-[30px]'}`}
+              className={`display tnum shrink-0 font-bold leading-none ${leise ? 'text-[22px]' : 'text-[28px]'}`}
               style={{ color: an.farbe }}
             >
               {stand.erreicht}/{stand.ziel}
@@ -136,7 +144,7 @@ function Bahn({ person, me, stand, mitName }: { person: UserId; me: UserId; stan
     <div className="flex items-center gap-3">
       {mitName && <span className="w-12 shrink-0 text-[12px] font-semibold text-kreide">{wer(person, me)}</span>}
       <div
-        className="flex min-w-0 flex-1 flex-wrap gap-1"
+        className="flex min-w-0 flex-1 flex-wrap gap-1.5"
         role="meter"
         aria-label={`${wer(person, me)}: ${stand.erreicht} von ${stand.ziel}`}
         aria-valuemin={0}
@@ -148,7 +156,7 @@ function Bahn({ person, me, stand, mitName }: { person: UserId; me: UserId; stan
           return (
             <span
               key={i}
-              className="relative size-[22px] shrink-0 overflow-hidden rounded-[2px] border"
+              className="relative size-[24px] shrink-0 overflow-hidden rounded-[6px] border"
               style={{ borderColor: voll ? p.farbe : p.leer }}
             >
               <motion.span
@@ -239,7 +247,7 @@ function ReaktionsKnoepfe({
         <span className="tnum text-[12px] text-kreide-60">freiwillig · noch {restzeitText(jetzt, lage.bis)}</span>
       </summary>
       {bestaetigung ? (
-        <div className="mb-3 border border-linie-hell bg-grund px-3 py-3" aria-live="polite">
+        <div className="mb-3 rounded-[14px] border border-linie-hell bg-grund px-3.5 py-3" aria-live="polite">
           <p className="text-[14px] font-bold text-kreide">
             {bestaetigung === 'duAuch' ? '„du auch“ wirklich aktivieren?' : 'wirklich kontern?'}
           </p>
@@ -254,7 +262,7 @@ function ReaktionsKnoepfe({
               type="button"
               onClick={() => setBestaetigung(null)}
               disabled={sendet !== null}
-              className="min-h-11 border border-linie-hell text-[13px] font-semibold text-kreide disabled:opacity-40"
+              className="min-h-11 rounded-[10px] border border-linie-hell text-[13px] font-semibold text-kreide transition-colors hover:bg-flaeche-hoch disabled:opacity-40"
             >
               abbrechen
             </button>
@@ -265,7 +273,7 @@ function ReaktionsKnoepfe({
                 setBestaetigung(null)
               }}
               disabled={sendet !== null}
-              className="min-h-11 bg-kreide px-2 text-[13px] font-bold text-grund disabled:opacity-40"
+              className="min-h-11 rounded-[10px] bg-kreide px-2 text-[13px] font-bold text-grund transition-opacity hover:opacity-90 disabled:opacity-40"
             >
               {bestaetigung === 'duAuch' ? 'ja, „du auch“ aktivieren' : 'ja, einsatz verdoppeln'}
             </button>
@@ -278,7 +286,7 @@ function ReaktionsKnoepfe({
             onClick={() => setBestaetigung('kontern')}
             disabled={!lage.kontern || sendet !== null}
             aria-describedby={`kontern-${ansage.id}`}
-            className="flex min-h-14 flex-col items-start justify-center rounded-[2px] border border-linie-hell bg-grund px-3 text-left transition-colors hover:border-kreide-52 disabled:opacity-40"
+            className="flex min-h-14 flex-col items-start justify-center rounded-[10px] border border-linie-hell bg-grund/80 px-3 text-left transition-colors hover:border-kontroll-rand hover:bg-flaeche-hoch disabled:opacity-40"
           >
             <span className="text-[14px] font-bold text-kreide">{sendet === 'kontern' ? 'wird gesendet …' : 'kontern'}</span>
             <span id={`kontern-${ansage.id}`} className="tnum text-[11px] text-kreide-60">
@@ -290,7 +298,7 @@ function ReaktionsKnoepfe({
             onClick={() => setBestaetigung('duAuch')}
             disabled={sendet !== null}
             aria-describedby={`duauch-${ansage.id}`}
-            className="flex min-h-14 flex-col items-start justify-center rounded-[2px] border border-linie-hell bg-grund px-3 text-left transition-colors hover:border-kreide-52 disabled:opacity-40"
+            className="flex min-h-14 flex-col items-start justify-center rounded-[10px] border border-linie-hell bg-grund/80 px-3 text-left transition-colors hover:border-kontroll-rand hover:bg-flaeche-hoch disabled:opacity-40"
           >
             <span className="text-[14px] font-bold text-kreide">{sendet === 'duAuch' ? 'wird gesendet …' : 'du auch'}</span>
             <span id={`duauch-${ansage.id}`} className="tnum text-[11px] text-kreide-60">
@@ -366,7 +374,7 @@ function Ergebnis({
           >
             <span className="flex items-center gap-2">
               <span
-                className="rounded-[2px] border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em]"
+                className="rounded-[6px] border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em]"
                 style={{
                   borderColor: s.status === 'geschafft' ? userDef(a.an).farbe : userDef(a.von).farbe,
                   color: s.status === 'geschafft' ? userDef(a.an).farbe : userDef(a.von).farbe,

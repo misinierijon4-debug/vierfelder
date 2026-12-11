@@ -85,21 +85,21 @@ export function SchlafWochenVergleich({
     <>
       <div className="grid grid-cols-2 divide-x divide-linie">
         {schnitte.map(({ user, schnitt, anzahl }) => (
-          <div key={user.id} className="min-w-0 px-3 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px]">
-              <span className="size-2 rounded-[1px]" style={{ backgroundColor: user.farbe }} />
-              <span className="truncate text-kreide-52">{user.name}</span>
+          <div key={user.id} className="min-w-0 px-3.5 py-3">
+            <div className="flex items-center gap-1.5 text-[12px]">
+              <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: user.farbe }} />
+              <span className="truncate font-medium text-kreide-60">{user.name}</span>
             </div>
             {!registrierte.has(user.id) ? (
               <p className="mt-1 text-[11px] text-kreide-52">noch nicht verbunden</p>
             ) : anzahl > 0 ? (
-              <div className="mt-1 flex items-baseline justify-between gap-2">
-                <span className="tnum truncate text-[17px] font-bold text-kreide">
+              <div className="mt-1">
+                <div className="tnum text-[20px] font-bold leading-tight text-kreide">
                   {formatDauer(schnitt)}
-                </span>
-                <span className="shrink-0 text-[10px] text-kreide-52">
+                </div>
+                <div className="mt-0.5 text-[11px] text-kreide-52">
                   ø aus {anzahl} {anzahl === 1 ? 'nacht' : 'nächten'}
-                </span>
+                </div>
               </div>
             ) : (
               <p className="mt-1 text-[11px] text-kreide-52">diese woche noch leer</p>
@@ -108,7 +108,7 @@ export function SchlafWochenVergleich({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 border-t border-linie">
+      <div className="grid grid-cols-7 border-t border-linie p-1.5">
         {woche.map((tag, idx) => {
           const istGewaehlt = tag === gewaehlterTag
           const erijonMin = nachUser.get('erijon')?.get(tag)?.schlafMinuten ?? 0
@@ -131,22 +131,21 @@ export function SchlafWochenVergleich({
               aria-pressed={istGewaehlt}
               aria-label={`${langesDatum(fromKey(tag))}; ${beschreibung}; ${istGewaehlt ? 'ausgewählt' : 'Schlafdaten anzeigen'}`}
               onClick={() => onTagWaehlen(tag)}
-              className={`relative min-w-0 px-0.5 pb-2 pt-2.5 transition-colors duration-150 focus-visible:z-10 focus-visible:outline-none ${
-                istGewaehlt ? 'bg-grund/70' : 'hover:bg-grund/35'
+              className={`relative min-w-0 rounded-[10px] px-0.5 pb-2 pt-2 transition-colors duration-150 focus-visible:z-10 focus-visible:outline-none ${
+                istGewaehlt ? 'bg-flaeche-hoch' : 'hover:bg-grund/45'
               }`}
             >
-              <span className={`text-[10px] font-bold uppercase ${istGewaehlt ? 'text-kreide' : 'text-kreide-52'}`}>
+              <span className={`text-[11px] font-semibold lowercase ${istGewaehlt ? 'text-kreide' : 'text-kreide-52'}`}>
                 {TAGKUERZEL[idx]}
               </span>
 
-              <div className="relative mx-auto my-2.5 flex h-16 w-full items-end justify-center gap-1">
-                {/* das ziel liegt fuer jede person auf ihrer eigenen hoehe */}
+              <div className="relative mx-auto my-2 flex h-16 w-full items-end justify-center gap-1">
                 {USERS.map((user) => {
                   const ziel = zielVon(user.id)
                   return ziel === null ? null : (
                     <span
                       key={user.id}
-                      className="pointer-events-none absolute inset-x-0 border-t border-dashed"
+                      className="pointer-events-none absolute inset-x-0.5 border-t border-dashed opacity-70"
                       style={{
                         bottom: `${(ziel / maxMinuten) * 100}%`,
                         borderColor: user.farbe,
@@ -155,24 +154,24 @@ export function SchlafWochenVergleich({
                     />
                   )
                 })}
-                <div className="flex h-full w-2 flex-col justify-end overflow-hidden bg-grund">
+                <div className="flex h-full w-2 flex-col justify-end overflow-hidden rounded-full bg-grund/80">
                   {erijonMin > 0 && (
                     <motion.span
                       initial={{ scaleY: 0 }}
                       animate={{ scaleY: 1 }}
                       transition={{ duration: 0.18 }}
-                      className="block w-full origin-bottom"
+                      className="block w-full origin-bottom rounded-t-full"
                       style={{ height: `${Math.max(6, erijonHoehe)}%`, backgroundColor: 'var(--erijon)' }}
                     />
                   )}
                 </div>
-                <div className="flex h-full w-2 flex-col justify-end overflow-hidden bg-grund">
+                <div className="flex h-full w-2 flex-col justify-end overflow-hidden rounded-full bg-grund/80">
                   {korayMin > 0 && (
                     <motion.span
                       initial={{ scaleY: 0 }}
                       animate={{ scaleY: 1 }}
                       transition={{ duration: 0.18 }}
-                      className="block w-full origin-bottom"
+                      className="block w-full origin-bottom rounded-t-full"
                       style={{ height: `${Math.max(6, korayHoehe)}%`, backgroundColor: 'var(--koray)' }}
                     />
                   )}
@@ -190,11 +189,11 @@ export function SchlafWochenVergleich({
                     {formatStunden(korayMin)}
                   </span>
                 )}
-                {!hatDaten && <span className="text-kreide-52">—</span>}
+                {!hatDaten && <span className="text-kreide-38">—</span>}
               </div>
 
               {istGewaehlt && (
-                <span className="absolute inset-x-2 bottom-0 h-0.5 bg-kreide" aria-hidden="true" />
+                <span className="absolute inset-x-2.5 bottom-0.5 h-0.5 rounded-full bg-kreide" aria-hidden="true" />
               )}
             </button>
           )
@@ -203,7 +202,6 @@ export function SchlafWochenVergleich({
     </>
   )
 
-  /** der zug nach rechts holt die aeltere woche, der nach links die neuere */
   const wechsleWennWeitGenug = (weg: number, tempo: number) => {
     if (Math.abs(weg) < SCHWELLE && Math.abs(tempo) < SCHWUNG) return
     const ziel = weg > 0 ? -1 : 1
@@ -212,16 +210,16 @@ export function SchlafWochenVergleich({
   }
 
   return (
-    <section aria-labelledby="schlaf-wochenuebersicht" className="mt-2">
-      <div className="mb-2.5 flex items-end justify-between gap-3">
+    <section aria-labelledby="schlaf-wochenuebersicht" className="mt-1">
+      <div className="mb-2.5 flex items-center justify-between gap-3">
         <h2
           id="schlaf-wochenuebersicht"
           aria-live="polite"
-          className="min-w-0 truncate text-[12px] font-semibold text-kreide"
+          className="min-w-0 truncate text-[14px] font-semibold text-kreide"
         >
           {titel}
         </h2>
-        <div className="flex shrink-0 items-center gap-2 text-[10px] text-kreide-52">
+        <div className="flex shrink-0 items-center gap-2 text-[11px] text-kreide-52">
           {zielWerte.length > 0 && (
             <>
               <span className="block w-4 border-t border-dashed border-linie-hell" aria-hidden="true" />
@@ -241,24 +239,18 @@ export function SchlafWochenVergleich({
         </div>
       </div>
 
-      {/*
-        die wochenuebersicht liegt auf einer zeitleiste: wischen verschiebt sie
-        um sieben tage. pfeiltasten tun dasselbe, damit es auch ohne finger geht.
-      */}
       <div
         role="group"
         tabIndex={0}
         aria-label="wochenübersicht, mit den pfeiltasten links und rechts die woche wechseln"
         onKeyDown={(e) => {
-          // Pfeile auf einem Tagesknopf gehören dem Knopf bzw. dessen
-          // Browserinteraktion; nur die fokussierte Gruppenfläche blättert.
           if (e.target !== e.currentTarget) return
           if (e.key === 'ArrowLeft') onWocheWechseln(-1)
           else if (e.key === 'ArrowRight' && kannVor) onWocheWechseln(1)
           else return
           e.preventDefault()
         }}
-        className="relative overflow-hidden rounded-[2px] border border-linie bg-flaeche focus-visible:outline-none"
+        className="karte relative overflow-hidden focus-visible:outline-none"
       >
         {reduced ? (
           inhalt

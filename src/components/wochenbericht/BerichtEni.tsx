@@ -30,7 +30,7 @@ export function BerichtEni({ status, texte, onErneut, onNeuFormulieren }: Props)
 
   return (
     <section
-      className="rounded-[2px] border border-linie bg-flaeche p-3"
+      className="rounded-[10px] border border-linie bg-flaeche p-3"
       aria-labelledby="bericht-eni-titel"
     >
       <h3
@@ -91,7 +91,7 @@ export function BerichtEni({ status, texte, onErneut, onNeuFormulieren }: Props)
             <button
               type="button"
               onClick={onErneut}
-              className="mt-2 rounded-[2px] border border-kontroll-rand px-2.5 py-1.5 text-[11px] text-kreide transition-colors duration-150 hover:border-linie-hell focus-visible:outline-none"
+              className="mt-2 rounded-[10px] border border-kontroll-rand px-2.5 py-1.5 text-[11px] text-kreide transition-colors duration-150 hover:border-linie-hell focus-visible:outline-none"
             >
               nochmal versuchen
             </button>
@@ -128,7 +128,7 @@ function Platzhalter() {
         <motion.span
           key={breite}
           aria-hidden="true"
-          className="block h-3 rounded-[2px] bg-linie"
+          className="block h-3 rounded-full bg-linie"
           style={{ width: breite }}
           animate={reduced ? undefined : { opacity: [0.45, 0.9, 0.45] }}
           transition={{ duration: 1.5, ease: 'easeInOut', repeat: Infinity, delay: i * 0.14 }}

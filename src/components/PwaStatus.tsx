@@ -59,7 +59,7 @@ export function PwaStatus() {
         role="status"
         aria-live="polite"
         aria-atomic="true"
-        className="pointer-events-auto mx-auto flex min-h-11 max-w-[420px] items-center gap-3 rounded-[2px] border border-linie-hell bg-grund px-3 text-[11px] text-kreide-60"
+        className="pointer-events-auto mx-auto flex min-h-11 max-w-[420px] items-center gap-3 rounded-[10px] border border-linie-hell bg-grund px-3 text-[11px] text-kreide-60"
       >
         <span className="min-w-0 flex-1 leading-4">{text}</span>
         {pwa.update === 'bereit' && (

@@ -52,16 +52,16 @@ export const Raster = memo(function Raster({
       aria-label="geteiltes wochenraster"
       initial={reduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduced ? 0 : 0.28, ease: EASE, delay: reduced ? 0 : 0.22 }}
-      className="mt-3"
+      transition={{ duration: reduced ? 0 : 0.24, ease: EASE, delay: reduced ? 0 : 0.14 }}
+      className="karte mt-3 p-4"
     >
-      <div className="mb-3 flex items-baseline justify-between">
+      <div className="mb-3.5 flex items-center justify-between gap-2">
         {/* der leere zustand steht in derselben zeile wie das label, sonst springt das raster */}
-        <span className="text-[12px] text-kreide-52">{titel}</span>
+        <span className="text-[13px] font-semibold text-kreide">{titel}</span>
         <div className="flex items-center gap-3">
           {USERS.map((u) => (
-            <span key={u.id} className="flex items-center gap-1.5 text-[12px] text-kreide-52">
-              <span className="block h-2 w-3 rounded-[1px]" style={{ background: u.farbe }} />
+            <span key={u.id} className="flex items-center gap-1.5 text-[12px] text-kreide-60">
+              <span className="block size-2 rounded-full" style={{ background: u.farbe }} />
               {u.name}
             </span>
           ))}
@@ -69,13 +69,13 @@ export const Raster = memo(function Raster({
       </div>
 
       <div
-        className="relative grid items-center gap-x-[5px] gap-y-[4px]"
+        className="relative grid items-center gap-x-[5px] gap-y-[5px]"
         style={{ gridTemplateColumns: `${LABEL}px repeat(7, minmax(0, 1fr)) ${SUMME}px` }}
       >
         {heuteIndex >= 0 && (
           <div
             aria-hidden
-            className="pointer-events-none absolute -top-1.5 -bottom-1.5 rounded-[3px] bg-flaeche"
+            className="pointer-events-none absolute -top-2 -bottom-2 rounded-[10px] border border-linie-hell/50 bg-flaeche-hoch/75"
             style={{
               left: `calc(${LABEL + SPALT}px + ${heuteIndex} * (${ZELLE} + ${SPALT}px))`,
               width: ZELLE,
@@ -87,7 +87,7 @@ export const Raster = memo(function Raster({
         {TAGKUERZEL.map((kuerzel, i) => (
           <div
             key={kuerzel}
-            className="relative z-10 text-center text-[11px] leading-none transition-colors duration-200"
+            className="relative z-10 pb-1 text-center text-[11px] font-medium leading-none transition-colors duration-200"
             style={{ color: i === heuteIndex ? 'var(--kreide)' : 'var(--kreide-52)' }}
           >
             {kuerzel}
@@ -318,12 +318,12 @@ function Zelle({
             // ein getippter tick bleibt ein rand mit blasser fläche: er zählt
             // genauso, sieht aber nicht aus wie eine messung.
             style={{
-              background: halb ? `color-mix(in srgb, ${farbe} 40%, var(--grund))` : farbe,
+              background: halb ? `color-mix(in srgb, ${farbe} 30%, var(--grund))` : farbe,
             }}
             className={
               halb
-                ? 'absolute inset-0 block rounded-[1px]'
-                : 'absolute inset-[-1px] block rounded-[2px]'
+                ? 'absolute inset-0 block rounded-[5px]'
+                : 'absolute inset-[-1px] block rounded-[6px]'
             }
           />
         )}
@@ -334,7 +334,7 @@ function Zelle({
       {anzahl > 1 && (
         <span
           aria-hidden
-          className="tnum pointer-events-none absolute right-[2px] bottom-[1px] text-[8px] leading-none font-semibold"
+          className="tnum pointer-events-none absolute right-[3px] bottom-[1px] text-[8px] leading-none font-semibold"
           style={{ color: halb ? 'var(--kreide)' : 'var(--grund)' }}
         >
           {anzahl}
@@ -346,7 +346,7 @@ function Zelle({
       {anzahl > 1 && minuten !== undefined && minuten > 0 && (
         <span
           aria-hidden
-          className="tnum pointer-events-none absolute top-[1px] left-[2px] text-[8px] leading-none font-semibold"
+          className="tnum pointer-events-none absolute top-[2px] left-[3px] text-[8px] leading-none font-semibold"
           style={{ color: halb ? 'var(--kreide)' : 'var(--grund)' }}
         >
           {minuten}
@@ -361,7 +361,7 @@ function Zelle({
           animate={{ opacity: [0, 1, 0] }}
           transition={{ duration: 0.28, delay: sweepIndex * 0.035, ease: 'linear' }}
           style={{ background: 'var(--linie-hell)' }}
-          className="pointer-events-none absolute inset-[-1px] block rounded-[2px]"
+          className="pointer-events-none absolute inset-[-1px] block rounded-[6px]"
         />
       )}
     </>
@@ -375,7 +375,7 @@ function Zelle({
       <span
         aria-hidden
         data-tag={label}
-        className="relative z-10 block h-[22px] rounded-[2px] border transition-colors duration-200"
+        className="relative z-10 block h-[24px] rounded-[6px] border transition-colors duration-150"
         style={{ borderColor: rand }}
       >
         {inhalt}
@@ -392,17 +392,17 @@ function Zelle({
       }${gefuellt ? `, ${herkunft === 'gemischt' ? 'gemessen und getippt' : herkunft}, ${wertBeschreibung}` : ''}, tagesansicht öffnen`}
       onClick={onOeffne}
       /*
-       * 22px bleiben 22px: der treffbereich wächst über das pseudoelement, das
+       * 24px bleiben 24px: der treffbereich wächst über das pseudoelement, das
        * raster behält seine geometrie. er wächst aber höchstens bis zur mitte
        * der lücke zum nachbarn — zwischen den beiden personen eines bereichs
-       * sind das nur 4px, und ein beidseitiges plus von 9px hat dort die
-       * unteren vier pixel der oberen zelle verschluckt: ein tipp auf erijons
+       * sind das nur 5px, und ein beidseitiges plus von 9px hat dort die
+       * unteren pixel der oberen zelle verschluckt: ein tipp auf erijons
        * feld öffnete korays tag. seitlich sind es 5px lücke, also 2px je seite.
        */
       className={
         lage === 'oben'
-          ? "relative z-10 block h-[22px] rounded-[2px] border transition-colors duration-200 after:absolute after:-inset-x-[2px] after:-top-[9px] after:-bottom-[2px] after:content-['']"
-          : "relative z-10 block h-[22px] rounded-[2px] border transition-colors duration-200 after:absolute after:-inset-x-[2px] after:-top-[2px] after:-bottom-[9px] after:content-['']"
+          ? "relative z-10 block h-[24px] rounded-[6px] border transition-[border-color,filter] duration-150 hover:brightness-115 after:absolute after:-inset-x-[2px] after:-top-[9px] after:-bottom-[2px] after:content-['']"
+          : "relative z-10 block h-[24px] rounded-[6px] border transition-[border-color,filter] duration-150 hover:brightness-115 after:absolute after:-inset-x-[2px] after:-top-[2px] after:-bottom-[9px] after:content-['']"
       }
       style={{ borderColor: rand }}
     >

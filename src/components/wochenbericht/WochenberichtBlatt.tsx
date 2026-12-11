@@ -408,7 +408,7 @@ function Inhalt({
         <button
           type="button"
           onClick={() => onMitEniReden(woche)}
-          className="w-full rounded-[2px] border border-kontroll-rand bg-flaeche px-3 py-2.5 text-[12px] font-semibold text-kreide transition-colors duration-150 hover:border-linie-hell focus-visible:outline-none"
+          className="w-full rounded-[10px] border border-kontroll-rand bg-flaeche px-3 py-2.5 text-[12px] font-semibold text-kreide transition-colors duration-150 hover:border-linie-hell focus-visible:outline-none"
         >
           mit ENI über diese woche reden
         </button>
@@ -464,7 +464,7 @@ function Tabellen({ bericht }: { bericht: ReturnType<typeof baueWochenbericht> }
     bericht.felder.reduce((s, f) => s + (f.feld === 'lesen' ? 0 : f.minuten[u]), 0)
 
   return (
-    <details className="rounded-[2px] border border-linie">
+    <details className="rounded-[10px] border border-linie">
       <summary className="cursor-pointer list-none px-3 py-2.5 text-[12px] text-kreide-52 marker:hidden">
         alle zahlen als tabelle
       </summary>

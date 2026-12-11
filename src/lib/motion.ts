@@ -13,9 +13,25 @@ export const STEMPEL = {
   mass: 0.8,
 } as const
 
+/** knackige feder fuer das abhaken einer karte */
+export const ABHAKEN = {
+  type: 'spring',
+  stiffness: 500,
+  damping: 26,
+  mass: 0.72,
+} as const
+
+/** weiche feder fuer gleitende indikatoren (tabs, personenwahl) */
+export const FEDER_SANFT = {
+  type: 'spring',
+  stiffness: 440,
+  damping: 34,
+  mass: 0.78,
+} as const
+
 /** reihenfolge des abhak-ablaufs, in sekunden */
 export const TAKT = {
-  marke: 0.18,
+  marke: 0.2,
   zahl: 0.12,
   zelle: 0.18,
   summe: 0.26,

@@ -5,11 +5,14 @@ Nachträge dokumentieren die anschließenden Produktentscheidungen. Aussagen wie
 „noch nicht gebaut“ oder frühe Tabellen- und Komponentenlisten sind deshalb
 historische Momentaufnahmen, keine Beschreibung des aktuellen Branches.
 
-Der heute zu schützende Kern bleibt:
+Der heute zu schützende Kern bleibt (seit Abschnitt 52 mit warmen Karten statt
+flacher Anzeigetafel — Abschnitt 52 schlägt die Abschnitte 1 und 2 dort, wo sie
+sich widersprechen):
 
-- dunkle, flache Anzeigetafel statt generischer Karten-App;
+- dunkler, warmer Grund; Karten mit einer Haarlinie und weichem Schatten;
 - Erijon in Gold, Koray in Petrol;
-- kleine Radien, Haarlinien, keine dekorativen Schatten oder Verläufe;
+- vier Radien (6/10/14/20 px), kein fünfter; keine Verläufe außer dem einen
+  schwachen Leuchten der beiden Farben oben in der App-Hülle;
 - Archivo für markante Zahlen, Hanken Grotesk für Interface-Texte;
 - eine zentrale Safe-Area-Hülle und Mobile First um 390 Pixel;
 - Herkunft, Ladezustand und Fehler als Text, nicht nur als Farbe oder
@@ -2147,3 +2150,68 @@ lädt beim öffnen und beim zurückkommen in die app neu und liegt nicht im
 startbündel. Ist die tabelle nicht da, blendet er sich aus. ENI bekommt
 tagessumme, einträge und schnitt im abschnitt Essen der lage und rechnet sie
 nicht selbst.
+
+## 52. Nachtrag: warm statt flach (11.12.2026)
+
+Erijons wunsch: die app soll wärmer und lebendiger wirken. Das redesign
+`feat(ui): warmes, lebendiges redesign` gibt die flache anzeigetafel der
+abschnitte 1 und 2 auf. Was davon gilt und was nicht, steht hier, damit es
+niemand für einen ausrutscher hält und zurückbaut.
+
+**Karten statt haarlinien.** Die vier felder, gewicht, essen, raster,
+anzeigetafel oben und die tabs sind karten: `--flaeche`, eine haarlinie
+`--linie`, ein weicher schatten mit heller oberkante (`.karte`,
+`.karte-interaktiv` in `src/index.css`). Ein erledigtes feld nimmt einen hauch
+der eigenen farbe an (`.karte-aktiv`), sein zeichen links leuchtet in ihr
+(`.feld-badge`). Hover ändert farbe und rand, nie die größe. Die leiste unter
+einer feldkarte erscheint erst, wenn sie etwas zu tun hat (schritte,
+rücknahme, messung); eine offene karte bleibt eine zeile.
+
+**Warmer grund.** `--grund #131210`, `--flaeche #1b1916`, dazu
+`--flaeche-hoch #25221e` und `--flaeche-hell #2f2c27` für erhobene knöpfe und
+hover; `--kreide #f3f1ec`. Gold `#f5c351`, petrol `#4dc9b0`. `theme-color` in
+`index.html`, `theme_color`/`background_color` im manifest
+(`vite.config.ts`) und in `public/eni.webmanifest` stehen auf demselben grund,
+sonst blitzt beim start der pwa ein anderer streifen auf. Oben in der hülle
+leuchtet links die eigene farbe, rechts die des gegners, sehr schwach
+(`.app-shell`) — die einzige stimmungsfläche.
+
+**Vier radien.** `6px` für kleine abzeichen und chips, `10px` für knöpfe,
+felder und zellen, `14px` für innenflächen und feldkarten, `20px` für große
+karten. Liegt ein element mit polster in einem anderen, bekommt es den äußeren
+radius minus polster (tabs: 14 − 4 = 10; die wahl „du/koray“ bei den klausuren:
+10 − 2 = 8). Legendenpunkte sind kreise. Ein neuer wert neben diesen ist ein
+fehler, keine nuance. Das redesign hatte elf verschiedene werte verteilt; sie
+sind auf diese skala gezogen, auch in kalender, wochenbericht, ansage-blatt,
+fachdetail, benachrichtigungen und schlafphasen, die es nicht angefasst hatte.
+ENI behält seine eigene gestaltung (abschnitt 29 ff.) mit ihren kleinen
+radien; es erbt über die gemeinsamen tokens nur die wärmere palette.
+
+**Kontrast bleibt hart.** `--kreide-60` und `--kreide-52` liegen auch auf
+`--flaeche-hoch` über 4,5:1. `--kreide-38` (rund 3,2:1) ist kein textwert, nur
+für platzhalter wie „–“ und trennpunkte. Ränder von bedienelementen
+(`--marke-rand`, `--kontroll-rand`) stehen bei 44 % und damit auf jeder der
+drei flächen über 3:1; das redesign hatte sie auf 28 bzw. 34 % gesenkt
+(2,0–2,9:1), obwohl sein kommentar 3:1 versprach. „heute offen“ und die
+bauzeit in der fußzeile standen in `--kreide-38` und sind auf `--kreide-52`
+gehoben.
+
+**Breiter bildschirm.** Ab `lg` hat der tracker zwei spalten: links, was heute
+einzutragen ist (ansage, felder, gewicht), rechts der verlauf (raster,
+gewichtsverlauf, essen). Die anderen tabs bleiben eine spalte von 580px. Kopf
+und fußzeile nehmen die breite des sichtbaren tabs an, damit alles an
+derselben kante beginnt. Auf dem telefon steht alles untereinander in dieser
+reihenfolge; das gewicht steht deshalb jetzt über dem raster, sein verlauf
+darunter, und essen ganz unten — unter dem ersten bildschirm, also weiter
+nachgeladen.
+
+**Was bleibt.** Die zweifarbigkeit, Archivo für zahlen und überschriften,
+Hanken Grotesk für den rest, tabellarische ziffern, kleinschreibung, gemessen
+voll und getippt blass (raster wie marke), keine erfundenen daten, alle
+dauern in `src/lib/motion.ts`, `prefers-reduced-motion` über
+`MotionConfig reducedMotion="user"`.
+
+**Die skills im repo.** Unter `skills/` liegen die gestaltungsleitfäden, nach
+denen das redesign gebaut wurde (anti-slop-ui, frontend-design, impeccable,
+mobile-app-ui-design). Sie sind lesestoff für agenten und werden nicht gebaut;
+wo sie diesem dokument widersprechen, gilt dieses dokument.

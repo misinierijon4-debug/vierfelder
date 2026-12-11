@@ -191,20 +191,20 @@ export function SchlafNachtVergleich({
     <section aria-labelledby="beide-naechte-titel" className="mt-5">
       <h2
         id="beide-naechte-titel"
-        className="border-b border-linie pb-2 text-[12px] font-semibold text-kreide"
+        className="text-[14px] font-semibold text-kreide"
       >
         beide nächte
       </h2>
 
-      <div className="mt-3 overflow-hidden rounded-[2px] border border-linie bg-flaeche">
-        <div className="grid grid-cols-3 items-baseline gap-x-2 gap-y-1 border-b border-linie px-3 py-2.5 min-[260px]:grid-cols-[minmax(0,1fr)_62px_62px_62px]">
-          <span className="col-span-3 text-[10px] text-kreide-52 min-[260px]:col-span-1">am selben abend</span>
+      <div className="karte mt-2.5 overflow-hidden">
+        <div className="grid grid-cols-3 items-baseline gap-x-2 gap-y-1 border-b border-linie px-3.5 py-2.5 min-[260px]:grid-cols-[minmax(0,1fr)_62px_62px_62px]">
+          <span className="col-span-3 text-[11px] text-kreide-52 min-[260px]:col-span-1">am selben abend</span>
           {USERS.map((user) => (
-            <span key={user.id} className="text-right text-[11px] font-medium" style={{ color: user.farbe }}>
+            <span key={user.id} className="text-right text-[12px] font-semibold" style={{ color: user.farbe }}>
               {user.name}
             </span>
           ))}
-          <span className="text-right text-[10px] text-kreide-52">e−k</span>
+          <span className="text-right text-[11px] text-kreide-52">e−k</span>
         </div>
 
         <dl className="divide-y divide-linie">

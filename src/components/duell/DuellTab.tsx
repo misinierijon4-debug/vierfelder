@@ -1,5 +1,5 @@
 import { Suspense, lazy, memo, useMemo } from 'react'
-import { ShieldCheck, Trophy } from '@phosphor-icons/react'
+import { Trophy } from '@phosphor-icons/react'
 import { user as userDef, other } from '../../lib/types'
 import type { Abrechnung, UserId, Zustand } from '../../lib/types'
 import { historieWochen, saisonHistorie } from '../../lib/duell'
@@ -99,24 +99,31 @@ export const DuellTab = memo(function DuellTab({
         </Suspense>
       )}
 
-      <section aria-labelledby="beleg-titel" className="mt-6 first:mt-0 border-t border-linie pt-3">
+      <section aria-labelledby="beleg-titel" className="karte mt-5 p-4 first:mt-0">
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 id="beleg-titel" className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-kreide">
-            <ShieldCheck size={15} weight="fill" aria-hidden="true" /> belegquote
+          <h2 id="beleg-titel" className="flex items-center gap-1.5 text-[14px] font-bold text-kreide">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" className="text-kreide-60" aria-hidden="true">
+              <path d="M12 3.5 5 6.5v5.3c0 4.2 3 7.7 7 8.7 4-1 7-4.5 7-8.7V6.5l-7-3Z" />
+              <path d="m9 12.2 2 2 4-4.2" />
+            </svg>{' '}
+            belegquote
           </h2>
           <span className="min-w-0 text-right text-[11px] leading-4 text-kreide-52">entscheidet bei punktgleichstand</span>
         </div>
-        <div className="mt-3 grid grid-cols-2 divide-x divide-linie border-y border-linie bg-flaeche/35">
+        <div className="mt-3 grid grid-cols-2 gap-2.5">
           {[
             { person: ich, info: match.belegIch, du: true },
             { person: er, info: match.belegEr, du: false },
           ].map(({ person, info, du }) => (
-            <div key={person.id} className="px-3 py-3">
-              <div className="text-[11px] text-kreide-52">{person.name}{du ? ' · du' : ''}</div>
-              <div className="tnum mt-0.5 text-[24px] font-bold" style={{ color: person.farbe }}>
+            <div key={person.id} className="rounded-[10px] border border-linie bg-grund/55 px-3.5 py-3">
+              <div className="flex items-center gap-1.5 text-[12px] text-kreide-60">
+                <span className="size-2 rounded-full" style={{ background: person.farbe }} aria-hidden="true" />
+                <span>{person.name}{du ? ' · du' : ''}</span>
+              </div>
+              <div className="tnum mt-1 text-[26px] font-bold leading-none" style={{ color: person.farbe }}>
                 {quote(info.quote)}
               </div>
-              <div className="text-[11px] text-kreide-60">
+              <div className="mt-1.5 text-[11px] text-kreide-52">
                 {info.gesamt === 0
                   ? 'noch keine wertung'
                   : `${info.belegt} von ${info.gesamt} belegt${info.gemischt > 0 ? ` · ${info.gemischt} gemischt` : ''}`}
@@ -126,23 +133,29 @@ export const DuellTab = memo(function DuellTab({
         </div>
       </section>
 
-      <section aria-labelledby="bilanz-titel" className="mt-5 border-t border-linie pt-3">
+      <section aria-labelledby="bilanz-titel" className="karte mt-4 p-4">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <h2 id="bilanz-titel" className="flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-kreide">
-            <Trophy size={15} weight="fill" aria-hidden="true" /> ewige bilanz
+          <h2 id="bilanz-titel" className="flex items-center gap-1.5 text-[14px] font-bold text-kreide">
+            <Trophy size={16} weight="fill" className="text-erijon" aria-hidden="true" /> ewige bilanz
           </h2>
           {historie.aktuelleSerie.halter !== 'keiner' && (
-            <span className="text-[11px] font-bold" style={{ color: historie.aktuelleSerie.halter === 'ich' ? ich.farbe : er.farbe }}>
+            <span
+              className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+              style={{
+                background: `color-mix(in srgb, ${historie.aktuelleSerie.halter === 'ich' ? ich.farbe : er.farbe} 15%, var(--grund))`,
+                color: historie.aktuelleSerie.halter === 'ich' ? ich.farbe : er.farbe,
+              }}
+            >
               {historie.aktuelleSerie.anzahl}er-serie
             </span>
           )}
         </div>
         {abrechnung ? (
-          <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[2px] border border-linie bg-flaeche px-3 py-2 text-[12px]">
+          <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[10px] border border-linie bg-grund/60 px-3.5 py-2 text-[12px]">
             <span className="text-kreide-60">
               kw <span className="tnum">{abrechnungKw}</span> abgerechnet
               {archivHinweis && (
-                <span className="ml-1.5 text-[10px] uppercase tracking-[0.08em] text-kreide-52">
+                <span className="ml-1.5 text-[10px] text-kreide-52">
                   {archivHinweis}
                 </span>
               )}
@@ -153,11 +166,11 @@ export const DuellTab = memo(function DuellTab({
             </span>
           </div>
         ) : (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-grund/45 px-3 py-2">
             <span
               role="status"
               aria-live="polite"
-              className="text-[10px] uppercase tracking-[0.12em] text-kreide-52"
+              className="text-[12px] text-kreide-52"
             >
               {abschlussStatus === 'speichern'
                 ? 'abschluss wird gespeichert'
@@ -169,7 +182,7 @@ export const DuellTab = memo(function DuellTab({
               type="button"
               disabled={!abschlussMoeglich || !onAbschluss || abschlussStatus === 'speichern'}
               onClick={onAbschluss}
-              className="min-h-11 rounded-[2px] border border-linie-hell bg-flaeche px-4 text-[13px] font-bold text-kreide transition-colors hover:bg-linie disabled:cursor-default disabled:opacity-35"
+              className="min-h-11 rounded-[10px] border border-linie-hell bg-flaeche-hoch px-4 text-[13px] font-semibold text-kreide transition-colors hover:bg-flaeche-hell disabled:cursor-default disabled:opacity-40"
             >
               {abschlussStatus === 'speichern'
                 ? 'wird gespeichert …'
@@ -179,19 +192,19 @@ export const DuellTab = memo(function DuellTab({
             </button>
           </div>
         )}
-        <div className="mt-3 grid grid-cols-3 divide-x divide-linie border-y border-linie bg-flaeche/35 py-2 text-center">
+        <div className="mt-3 grid grid-cols-3 gap-2 rounded-[10px] border border-linie bg-grund/55 p-2.5 text-center">
           <BilanzZahl label={ich.name} wert={historie.siegeIch} farbe={ich.farbe} />
           <BilanzZahl label="remis" wert={historie.unentschieden} farbe="var(--kreide)" />
           <BilanzZahl label={er.name} wert={historie.siegeEr} farbe={er.farbe} />
         </div>
         {historie.letzteWochen.length === 0 ? (
-          <p className="py-3 text-[12px] text-kreide-52">noch keine abgeschlossene woche mit punkten.</p>
+          <p className="pt-3 text-[12px] text-kreide-52">noch keine abgeschlossene woche mit punkten.</p>
         ) : (
-          <div className="divide-y divide-linie">
+          <div className="mt-2 divide-y divide-linie">
             {historie.letzteWochen.slice(0, 4).map((w) => (
-              <div key={w.wocheKey} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-[12px]">
+              <div key={w.wocheKey} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-[12px]">
                 <span className="text-kreide-52">
-                  <span className="tnum block">kw {w.kw}</span>
+                  <span className="tnum block font-medium text-kreide-60">kw {w.kw}</span>
                   <span className="block text-[10px]">
                     {w.archivQuelle === 'legacy_client'
                       ? 'legacy-archiv'
@@ -245,7 +258,7 @@ function BilanzZahl({ label, wert, farbe }: { label: string; wert: number; farbe
   return (
     <div>
       <div className="text-[11px] text-kreide-52">{label}</div>
-      <div className="tnum text-[20px] font-bold" style={{ color: farbe }}>{wert}</div>
+      <div className="tnum mt-0.5 text-[22px] font-bold leading-none" style={{ color: farbe }}>{wert}</div>
     </div>
   )
 }

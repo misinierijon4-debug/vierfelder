@@ -54,7 +54,7 @@ export function BerichtZeile({ marke, kurz, zeitraum, onOeffnen }: Props) {
       aria-label={`Wochenbericht ${zeitraum}, ${marke.punkte.erijon} zu ${marke.punkte.koray}, ${ergebnis}${
         marke.laeuft ? ', woche läuft noch' : ''
       }`}
-      className={`col-span-7 mb-3 mt-0.5 flex w-full items-center gap-3 rounded-[3px] border px-2.5 py-2 text-left transition-colors duration-150 hover:border-linie-hell focus-visible:outline-none ${
+      className={`col-span-7 mb-3 mt-0.5 flex w-full items-center gap-3 rounded-[10px] border px-2.5 py-2 text-left transition-colors duration-150 hover:border-linie-hell focus-visible:outline-none ${
         marke.laeuft ? 'border-dashed border-linie-hell/70' : 'border-linie bg-flaeche/40'
       }`}
     >

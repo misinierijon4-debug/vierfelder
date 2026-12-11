@@ -56,10 +56,10 @@ export function BerichtBereiche({ bericht, grundVersatz }: Props) {
               const text = menge(zeile, person.id)
               return (
                 <div key={person.id} className="flex items-center gap-2">
-                  <span className="relative h-2 flex-1 overflow-hidden rounded-[2px] bg-linie">
+                  <span className="relative h-2 flex-1 overflow-hidden rounded-full bg-linie">
                     <motion.span
                       aria-hidden="true"
-                      className="absolute inset-y-0 left-0 block origin-left rounded-[2px]"
+                      className="absolute inset-y-0 left-0 block origin-left rounded-full"
                       style={{ backgroundColor: person.farbe, width: `${(punkte / 7) * 100}%` }}
                       initial={reduced ? false : { scaleX: 0 }}
                       animate={{ scaleX: 1 }}

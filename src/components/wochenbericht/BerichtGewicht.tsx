@@ -47,10 +47,10 @@ function Karte({
   const anzahl = werte.punkte.length
 
   return (
-    <div className="rounded-[2px] border border-linie bg-flaeche p-2.5">
+    <div className="rounded-[10px] border border-linie bg-flaeche p-2.5">
       <div className="flex items-baseline justify-between gap-1">
         <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-kreide-52">
-          <span className="size-2 shrink-0 rounded-[1px]" style={{ backgroundColor: person.farbe }} />
+          <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: person.farbe }} />
           <span className="truncate">{person.name}</span>
         </span>
         <span className="tnum shrink-0 text-[9px] text-kreide-52">

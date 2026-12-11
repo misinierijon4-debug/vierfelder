@@ -65,6 +65,7 @@ supabase/functions/    Edge Functions (Deno), gemeinsamer Code in _shared/
 supabase/schema.sql    Gesamtstand der Tabellen — schneller als Migrationen lesen
 scripts/               Bau- und Prüfskripte (.mjs), von package.json aufgerufen
 docs/                  Architektur, Datenschutz, Release-Runbook
+skills/                Gestaltungsleitfäden des Redesigns (nur Lesestoff, kein Build)
 ```
 
 Tabellen: `profile`, `eintraege`, `werte`, `einheiten`, `aufenthalte`,
@@ -131,6 +132,7 @@ Tabellen: `profile`, `eintraege`, `werte`, `einheiten`, `aufenthalte`,
 | **Neue Push-Art bauen** — Migration **und** Worker, sonst still übersprungen | `docs/wochenbericht.md` („Der Worker musste mit") |
 | **ENI meldet sich** (Sonntagsstand mit offenen Feldern und Ansagepunkten ab 18:10; fällige Aufgaben aus ENIs Gedächtnis 08:30–10:00) | Migration `*_eni_meldungen.sql` (CTEs `ansage_punkte`, `offene_felder`, `alter_wochenblick`, `faellige_aufgaben`), Fenster in `istNochImFenster` (`aktivitaetsVersand.ts`), Schalter `aufgabe_aktiv` in `src/lib/aktivitaetsErinnerung.ts`; Prüfung `src/lib/eniMeldungenMigration.test.ts` und `node scripts/check-eni-meldungen.mjs <pglite>` |
 | Kalenderraster (Tracker + Schlaf) | `src/lib/kalender.ts` |
+| **Gestaltung: Karten, Palette, Radien** (warm statt flacher Anzeigetafel; vier Radien 6/10/14/20, kein fünfter; `--kreide-38` ist kein Textwert; Ränder von Bedienelementen ≥ 3:1) | Tokens und Klassen `.karte`, `.karte-interaktiv`, `.karte-aktiv`, `.feld-badge`, `.chip-aktion` in `src/index.css`; Begründung `DESIGN.md` Abschnitt 52 (schlägt Abschnitte 1–2); `theme-color` steht in `index.html`, `vite.config.ts` und `public/eni.webmanifest` |
 | Animationsdauern (alle an einer Stelle) | `src/lib/motion.ts` |
 | Tabs, oberste Verdrahtung | `src/App.tsx`, `src/components/TabLeiste.tsx` |
 | Typen (`AreaId`, `UserId`, `AppTab`, …) | `src/lib/types.ts` — **klein, immer zuerst lesen** |

@@ -109,7 +109,7 @@ export function PhasenZeitstrahl({ analyse, ladezustand, onErneut }: Props) {
 
   if (ladezustand.status === 'idle' || ladezustand.status === 'loading') {
     return (
-      <div className="mt-4 overflow-hidden rounded-[2px] border border-linie bg-flaeche">
+      <div className="mt-4 overflow-hidden rounded-[10px] border border-linie bg-flaeche">
         <div className="px-3.5 pt-3">
           <span className="text-[11px] font-medium text-kreide">verlauf der nacht</span>
         </div>
@@ -127,7 +127,7 @@ export function PhasenZeitstrahl({ analyse, ladezustand, onErneut }: Props) {
   if (ladezustand.status === 'error') {
     return (
       <div
-        className="mt-4 rounded-[2px] border border-linie bg-flaeche px-3.5 py-4"
+        className="mt-4 rounded-[10px] border border-linie bg-flaeche px-3.5 py-4"
         role="alert"
       >
         <p className="text-[11px] font-medium text-kreide">{ladezustand.text}</p>
@@ -196,7 +196,7 @@ export function PhasenZeitstrahl({ analyse, ladezustand, onErneut }: Props) {
   )
 
   return (
-    <div className="mt-4 overflow-hidden rounded-[2px] border border-linie bg-flaeche">
+    <div className="mt-4 overflow-hidden rounded-[10px] border border-linie bg-flaeche">
       <div className="px-3.5 pt-3">
         <span className="text-[11px] font-medium text-kreide">verlauf der nacht</span>
       </div>

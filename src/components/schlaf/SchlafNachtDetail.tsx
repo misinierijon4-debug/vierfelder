@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { USERS, user as userDef } from '../../lib/types'
 import type { Schlafnacht, UserId } from '../../lib/types'
 import { addDays, fromKey, langesDatum } from '../../lib/dates'
-import { STEMPEL } from '../../lib/motion'
+import { FEDER_SANFT } from '../../lib/motion'
 import { abendDatum, analysiereSchlafnacht, formatDauer } from '../../lib/schlafPhasen'
 import { medianAbweichung, scoreKomponentenZeilen } from '../../lib/schlafPhasen'
 import { phasenLadeKey, phasenLadezustand } from '../../lib/schlafLaden'
@@ -80,15 +80,15 @@ export function SchlafNachtDetail({
 
   return (
     <section aria-labelledby="nacht-detail-titel" className="mt-5">
-      <div className="border-b border-linie pb-3">
-        <p className="text-[10px] text-kreide-52">
+      <div className="pb-1">
+        <p className="text-[11px] text-kreide-52">
           {bisLabel ? `nacht auf ${bisLabel}` : 'nacht-detail'}
         </p>
-        <h2 id="nacht-detail-titel" className="mt-0.5 text-balance text-[13px] font-semibold text-kreide">
+        <h2 id="nacht-detail-titel" className="mt-0.5 text-balance text-[15px] font-semibold text-kreide">
           {datumLabel}
         </h2>
 
-        <div className="mt-3 grid grid-cols-2 rounded-[2px] border border-linie bg-flaeche p-0.5" role="group" aria-label="person auswählen">
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-[10px] border border-linie bg-flaeche p-1" role="group" aria-label="person auswählen">
           {USERS.map((user) => {
             const istAktiv = ansichtUser === user.id
             return (
@@ -97,7 +97,7 @@ export function SchlafNachtDetail({
                 type="button"
                 aria-pressed={istAktiv}
                 onClick={() => onAnsichtUserWaehlen(user.id)}
-                className={`relative flex min-h-11 items-center justify-center gap-1.5 text-[11px] font-medium transition-colors duration-150 focus-visible:outline-none ${
+                className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-none ${
                   istAktiv ? 'text-kreide' : 'text-kreide-52 hover:text-kreide'
                 }`}
               >
@@ -106,13 +106,13 @@ export function SchlafNachtDetail({
                 {istAktiv && (
                   <motion.span
                     layoutId="aktivePersonIndikator"
-                    transition={STEMPEL}
+                    transition={FEDER_SANFT}
                     aria-hidden
-                    className="absolute inset-0 rounded-[1px] bg-grund"
+                    className="absolute inset-0 rounded-[10px] bg-flaeche-hoch shadow-[0_2px_8px_-3px_rgba(0,0,0,0.5)]"
                     style={{ border: '1px solid var(--linie-hell)' }}
                   />
                 )}
-                <span className="relative z-10 size-2 rounded-[1px]" style={{ backgroundColor: user.farbe }} />
+                <span className="relative z-10 size-2 rounded-full" style={{ backgroundColor: user.farbe }} />
                 <span className="relative z-10">{user.name}</span>
               </button>
             )
@@ -126,12 +126,12 @@ export function SchlafNachtDetail({
             key={`${ansichtUser}-nicht-verbunden`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-3.5 rounded-[2px] border border-dashed border-linie px-4 py-6 text-center"
+            className="mt-3 rounded-[14px] border border-dashed border-linie bg-flaeche/50 px-4 py-6 text-center"
           >
-            <p className="text-pretty text-[12px] font-medium text-kreide">
+            <p className="text-pretty text-[13px] font-medium text-kreide">
               {person.name} ist noch nicht mit Schlaf verbunden
             </p>
-            <p className="mt-1 text-pretty text-[10px] text-kreide-52">
+            <p className="mt-1 text-pretty text-[11px] text-kreide-52">
               nach dem ersten Health-Import erscheinen die Nächte automatisch
             </p>
           </motion.div>
@@ -142,9 +142,9 @@ export function SchlafNachtDetail({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.18 }}
-            className="mt-3.5"
+            className="mt-3"
           >
-            <div className="overflow-hidden rounded-[2px] border border-linie bg-flaeche">
+            <div className="karte overflow-hidden">
               <div className="flex items-center gap-4 px-4 py-4 max-[239px]:flex-col max-[239px]:items-stretch max-[239px]:px-3">
                 <div className="shrink-0 max-[239px]:self-center">
                   <Ring
@@ -155,76 +155,80 @@ export function SchlafNachtDetail({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <span className="text-[10px] text-kreide-52">schlafzeit</span>
+                  <span className="text-[11px] text-kreide-52">schlafzeit</span>
                   <div
-                    className="tnum mt-1 truncate text-[28px] font-bold leading-none"
+                    className="tnum mt-1 truncate text-[30px] font-bold leading-none"
                     style={{ color: person.farbe }}
                   >
                     {formatDauer(analyse.schlafMinuten)}
                   </div>
 
-                  <span className="mt-3 block text-[10px] text-kreide-52">
+                  <span className="mt-3 block text-[11px] text-kreide-52">
                     {analyse.inBedBasis === 'bett' ? 'zeit im bett' : 'schlaffenster'}
                   </span>
-                  <div className="tnum mt-1 truncate text-[15px] font-semibold leading-none text-kreide">
+                  <div className="tnum mt-1 truncate text-[16px] font-semibold leading-none text-kreide">
                     {analyse.hatZeitfensterDaten ? formatDauer(analyse.inBedMinuten) : '—'}
                   </div>
                 </div>
               </div>
 
+              {/* nebenzeilen wie die abweichung vom median duerfen umbrechen,
+                  statt mitten im wort abgeschnitten zu werden */}
               <dl className="grid grid-cols-3 divide-x divide-linie border-t border-linie">
-                <div className="min-w-0 px-2.5 py-2.5">
-                  <dt className="text-[10px] text-kreide-52">eingeschlafen</dt>
-                  <dd className="mt-1 truncate">
-                    <span className="tnum text-[13px] font-semibold text-kreide">
+                <div className="min-w-0 px-3 py-3">
+                  <dt className="text-[11px] text-kreide-52">eingeschlafen</dt>
+                  <dd className="mt-1">
+                    <span className="tnum block text-[14px] font-semibold text-kreide">
                       {analyse.einschlafUhrzeit}
                     </span>
                     {analyse.einschlafdauerMinuten !== null && (
-                      <span className="tnum mt-0.5 block text-[10px] text-kreide-52">
+                      <span className="tnum mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
                         {analyse.einschlafdauerMinuten < 1
                           ? 'sofort'
                           : `nach ${formatDauer(analyse.einschlafdauerMinuten)} im bett`}
                       </span>
                     )}
                     {medianInfo !== null && (
-                      <span className="tnum mt-0.5 block text-[10px] text-kreide-52">
+                      <span className="tnum mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
                         {Math.round(medianInfo.abweichung)} min vom median ({medianInfo.basis}{' '}
                         {medianInfo.basis === 1 ? 'nacht' : 'nächte'})
                       </span>
                     )}
                   </dd>
                 </div>
-                <div className="min-w-0 px-2.5 py-2.5">
-                  <dt className="text-[10px] text-kreide-52">aufgewacht</dt>
-                  <dd className="mt-1 truncate">
-                    <span className="tnum text-[13px] font-semibold text-kreide">
+                <div className="min-w-0 px-3 py-3">
+                  <dt className="text-[11px] text-kreide-52">aufgewacht</dt>
+                  <dd className="mt-1">
+                    <span className="tnum block text-[14px] font-semibold text-kreide">
                       {analyse.hatZeitfensterDaten ? analyse.aufwachUhrzeit : '—'}
                     </span>
                     {analyse.imBettBisUhrzeit !== null && (
-                      <span className="tnum mt-0.5 block text-[10px] text-kreide-52">
+                      <span className="tnum mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
                         bis {analyse.imBettBisUhrzeit} im bett
                       </span>
                     )}
                   </dd>
                 </div>
-                <div className="min-w-0 px-2.5 py-2.5">
-                  <dt className="text-[10px] text-kreide-52">effizienz</dt>
-                  <dd className="tnum mt-1 truncate text-[13px] font-semibold text-kreide">
+                <div className="min-w-0 px-3 py-3">
+                  <dt className="text-[11px] text-kreide-52">effizienz</dt>
+                  <dd className="tnum mt-1 text-[14px] font-semibold text-kreide">
                     {analyse.effizienz === null ? '—' : `${analyse.effizienz}%`}
                   </dd>
                 </div>
               </dl>
 
+              {/* das raster der teilwerte waechst mit der breite, damit auf
+                  390px kein label abgeschnitten wird */}
               {scoreZeilen.length > 0 && (
-                <div className="grid grid-cols-5 divide-x divide-linie border-t border-linie">
+                <div className="grid grid-cols-2 gap-2 border-t border-linie bg-grund/30 p-3 min-[340px]:grid-cols-3 sm:grid-cols-5">
                   {scoreZeilen.map((zeile) => (
-                    <div key={zeile.id} className="min-w-0 px-1.5 py-2.5">
-                      <p className="truncate text-[9px] text-kreide-52">{zeile.label}</p>
-                      <p className="tnum mt-1 truncate text-[13px] font-semibold text-kreide">
+                    <div key={zeile.id} className="min-w-0 rounded-[10px] border border-linie/70 bg-flaeche px-2.5 py-2">
+                      <p className="text-[10px] leading-tight text-kreide-52">{zeile.label}</p>
+                      <p className="tnum mt-1 text-[14px] font-semibold text-kreide">
                         {zeile.wert === null ? '—' : String(Math.round(zeile.wert))}
                       </p>
-                      <p className="mt-0.5 truncate text-[8px] text-kreide-52">
-                        {zeile.punkte === null ? '(keine punkte)' : `+${zeile.punkte} pt`}
+                      <p className="mt-0.5 text-[10px] leading-tight text-kreide-52">
+                        {zeile.punkte === null ? 'ohne punkte' : `+${zeile.punkte} pt`}
                       </p>
                     </div>
                   ))}
@@ -245,10 +249,10 @@ export function SchlafNachtDetail({
             key="keine-daten"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-3.5 rounded-[2px] border border-dashed border-linie px-4 py-6 text-center"
+            className="mt-3 rounded-[14px] border border-dashed border-linie bg-flaeche/50 px-4 py-6 text-center"
           >
-            <p className="text-pretty text-[12px] font-medium text-kreide">keine Health-Daten für {person.name}</p>
-            <p className="mt-1 text-pretty text-[10px] text-kreide-52">für diese Nacht wurde noch kein Schlaf importiert</p>
+            <p className="text-pretty text-[13px] font-medium text-kreide">keine Health-Daten für {person.name}</p>
+            <p className="mt-1 text-pretty text-[11px] text-kreide-52">für diese Nacht wurde noch kein Schlaf importiert</p>
           </motion.div>
         )}
       </AnimatePresence>

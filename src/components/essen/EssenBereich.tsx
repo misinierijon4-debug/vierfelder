@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { FormEvent } from 'react'
+import type { CSSProperties, FormEvent } from 'react'
 import {
   formatKcal,
   ladeFenster,
@@ -44,6 +44,19 @@ const LEER: Entwurf = { name: '', kcal: '', protein: '' }
 
 function fehlertext(ursache: unknown): string {
   return ursache instanceof MahlzeitenFehler ? ursache.message : 'hat nicht geklappt. versuch es gleich noch einmal.'
+}
+
+/** essen gehoert keinem duell und keiner person: das zeichen leuchtet in kreide */
+const AKZENT = { '--akzent': 'var(--kreide)' } as CSSProperties
+
+/** schale mit dampf, gezeichnet wie die feldsymbole */
+function Schale() {
+  return (
+    <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M3.5 11.5h17c0 4.7-3.8 8-8.5 8s-8.5-3.3-8.5-8z" />
+      <path d="M9 4.5c-1 1.2 1 2.3 0 3.5M15 4.5c-1 1.2 1 2.3 0 3.5" />
+    </svg>
+  )
 }
 
 /**
@@ -212,14 +225,28 @@ export const EssenBereich = memo(function EssenBereich({
   const schnittText = schnitt
     ? `ø ${formatKcal(schnitt.kcal)} kcal an ${schnitt.tage} von 7 tagen davor`
     : null
+  const kopfZeile = [protein, schnittText].filter(Boolean).join(' · ')
 
   return (
-    <section aria-label="essen" className="mt-7 border-t border-b border-linie">
-      <div className="flex items-center gap-2 py-2 pl-1">
-        <span className="display min-w-0 flex-1 truncate text-[22px] font-semibold lowercase leading-none text-kreide-60">
-          essen
+    <section aria-label="essen" className="karte mt-3 overflow-hidden">
+      {/* kopf wie bei gewicht und den feldern: zeichen, wort, darunter die
+          nebenzahlen, rechts die summe des tages */}
+      <div className="flex items-center gap-2.5 px-3.5 py-3 min-[360px]:gap-3">
+        <span aria-hidden="true" className="feld-badge" data-aktiv={summe.anzahl > 0} style={AKZENT}>
+          <Schale />
         </span>
-        <p className="flex shrink-0 items-baseline gap-1.5 pr-1">
+        <div className="min-w-0 flex-1">
+          <span
+            className="display block truncate text-[20px] font-semibold lowercase leading-tight"
+            style={{ color: summe.anzahl > 0 ? 'var(--kreide)' : 'var(--kreide-60)' }}
+          >
+            essen
+          </span>
+          {kopfZeile && (
+            <span className="mt-0.5 block text-pretty text-[11px] leading-snug text-kreide-52">{kopfZeile}</span>
+          )}
+        </div>
+        <p className="flex shrink-0 items-baseline gap-1.5">
           <span className="tnum text-[22px] font-bold leading-none text-kreide">
             {stand.art === 'bereit' && summe.anzahl > 0 ? formatKcal(summe.kcal) : '–'}
           </span>
@@ -228,15 +255,15 @@ export const EssenBereich = memo(function EssenBereich({
       </div>
 
       {stand.art === 'fehler' && (
-        <p role="alert" className="px-1 pb-2 text-[11px] font-semibold leading-snug text-kreide">
+        <p role="alert" className="px-3.5 pb-2 text-[11px] font-semibold leading-snug text-kreide">
           {stand.text}
         </p>
       )}
 
       {liste.length > 0 && (
-        <ul className="border-t border-linie">
+        <ul className="border-t border-linie/70">
           {liste.map((m) => (
-            <li key={m.id} className="border-b border-linie last:border-b-0">
+            <li key={m.id} className="border-b border-linie/70 last:border-b-0">
               {offen === m.id ? (
                 formular(false, m.id)
               ) : (
@@ -244,7 +271,7 @@ export const EssenBereich = memo(function EssenBereich({
                   type="button"
                   onClick={() => oeffne(m)}
                   aria-label={`${m.name}, ${formatKcal(m.kcal)} kilokalorien, ändern`}
-                  className="flex min-h-11 w-full items-center gap-3 px-1 text-left"
+                  className="flex min-h-11 w-full items-center gap-3 px-3.5 text-left transition-colors duration-150 hover:bg-flaeche-hoch/60"
                 >
                   <span className="tnum w-[2.6rem] shrink-0 text-[12px] text-kreide-52">{uhrzeit(m) ?? ''}</span>
                   <span className="min-w-0 flex-1 truncate text-[14px] text-kreide">{m.name}</span>
@@ -257,7 +284,7 @@ export const EssenBereich = memo(function EssenBereich({
       )}
 
       {stand.art === 'bereit' && liste.length === 0 && offen !== 'neu' && (
-        <p className="px-1 pb-1 text-pretty text-[12px] leading-snug text-kreide-52">
+        <p className="px-3.5 pb-3 text-pretty text-[12px] leading-snug text-kreide-52">
           {onEni
             ? 'noch nichts heute. schick ENI ein foto von deinem essen, ENI schätzt die kalorien und schlägt den eintrag vor.'
             : 'noch nichts heute.'}
@@ -266,35 +293,27 @@ export const EssenBereich = memo(function EssenBereich({
 
       {offen === 'neu' && formular(true)}
 
-      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-1">
-        <p className="min-w-0 text-[12px] leading-snug text-kreide-52">
-          {[protein, schnittText].filter(Boolean).join(' · ')}
-        </p>
-        {offen === null && (
-          <div className="ml-auto flex shrink-0 items-center">
-            {onEni && (
-              <button
-                type="button"
-                onClick={onEni}
-                className="min-h-11 px-2 text-[12px] text-kreide-60 underline decoration-linie-hell underline-offset-4"
-              >
-                foto an ENI
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => oeffne(null)}
-              disabled={stand.art === 'laden'}
-              // „eintragen“ steht auf dieser seite mehrfach; vorgelesen wird
-              // deshalb, was eingetragen wird
-              aria-label={onEni ? 'essen von hand eintragen' : 'essen eintragen'}
-              className="min-h-11 px-2 text-[12px] font-semibold text-kreide underline decoration-linie-hell underline-offset-4 disabled:opacity-50"
-            >
-              {onEni ? 'von hand' : 'eintragen'}
+      {/* leiste wie unter den karten darüber: die wege zum eintragen */}
+      {offen === null && (
+        <div className="flex min-h-11 items-center justify-end gap-1 border-t border-linie/70 bg-grund/35 px-3 py-1">
+          {onEni && (
+            <button type="button" onClick={onEni} className="chip-aktion text-[12px]">
+              <span>foto an ENI</span>
             </button>
-          </div>
-        )}
-      </div>
+          )}
+          <button
+            type="button"
+            onClick={() => oeffne(null)}
+            disabled={stand.art === 'laden'}
+            // „eintragen“ steht auf dieser seite mehrfach; vorgelesen wird
+            // deshalb, was eingetragen wird
+            aria-label={onEni ? 'essen von hand eintragen' : 'essen eintragen'}
+            className="chip-aktion text-[12px] font-semibold text-kreide"
+          >
+            <span>{onEni ? 'von hand' : 'eintragen'}</span>
+          </button>
+        </div>
+      )}
     </section>
   )
 })
@@ -328,13 +347,13 @@ function Formular({
   }
   // 16px: darunter zoomt safari beim fokus hinein und nicht zurueck
   const feld =
-    'min-h-11 w-full rounded-[2px] border border-kontroll-rand bg-transparent px-2 text-[16px] text-kreide outline-none'
+    'min-h-11 w-full rounded-[10px] border border-kontroll-rand bg-grund px-2.5 text-[16px] text-kreide outline-none focus:border-kreide-60'
   const beschriftung = 'text-[10px] font-bold uppercase tracking-[0.18em] text-kreide-52'
   return (
     <form
       onSubmit={absenden}
       aria-label={neu ? 'mahlzeit eintragen' : 'mahlzeit ändern'}
-      className="flex flex-col gap-2 border-t border-linie px-1 py-3 first:border-t-0"
+      className="flex flex-col gap-2 border-t border-linie/70 bg-grund/35 px-3.5 py-3"
     >
       <label className="flex flex-col gap-1">
         <span className={beschriftung}>was</span>
@@ -389,7 +408,7 @@ function Formular({
         <button
           type="submit"
           disabled={speichert}
-          className="min-h-11 rounded-[2px] border border-kreide px-4 text-[13px] font-semibold text-kreide disabled:opacity-50"
+          className="min-h-11 rounded-[10px] bg-kreide px-4 text-[13px] font-semibold text-grund transition-opacity hover:opacity-90 disabled:opacity-50"
         >
           {speichert ? '…' : neu ? 'eintragen' : 'speichern'}
         </button>

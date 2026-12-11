@@ -157,7 +157,7 @@ export function Tagesdetail({
         aria-hidden="true"
         aria-label="tagesansicht schließen"
         onClick={onSchliessen}
-        className="absolute inset-0 block bg-black/55"
+        className="absolute inset-0 block bg-black/60 backdrop-blur-[4px]"
       />
 
       <motion.section
@@ -166,25 +166,26 @@ export function Tagesdetail({
         aria-modal="true"
         aria-labelledby="tagesdetail-titel"
         tabIndex={-1}
-        initial={reduced ? false : { y: 18 }}
+        initial={reduced ? false : { y: 20 }}
         animate={{ y: 0 }}
-        exit={reduced ? undefined : { y: 18 }}
+        exit={reduced ? undefined : { y: 20 }}
         transition={{ duration: reduced ? 0 : 0.18, ease: EASE }}
-        className="relative max-h-[92dvh] w-full max-w-[420px] overflow-y-auto overscroll-contain rounded-t-[6px] border-t border-linie-hell bg-grund px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+20px)]"
+        className="blatt-huelle"
       >
+        <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-linie-hell" />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-[11px] text-kreide-52">
-              <span className="block h-2 w-3 rounded-[1px]" style={{ background: person.farbe }} />
+            <p className="flex items-center gap-1.5 text-[12px] text-kreide-60">
+              <span className="block size-2 rounded-full" style={{ background: person.farbe }} />
               {person.name}
             </p>
             <h2
               id="tagesdetail-titel"
-              className="display mt-1 truncate text-[22px] font-semibold lowercase leading-none"
+              className="display mt-1 truncate text-[22px] font-bold lowercase leading-none text-kreide"
             >
               {label}
             </h2>
-            <p className="mt-1.5 text-[11px] text-kreide-52">
+            <p className="mt-1.5 text-[12px] text-kreide-52">
               {langesDatum(datum)} · <span className="tnum">{KURZDATUM.format(datum)}</span>
             </p>
           </div>
@@ -194,9 +195,9 @@ export function Tagesdetail({
             type="button"
             onClick={onSchliessen}
             aria-label="tagesansicht schließen"
-            className="flex size-11 shrink-0 items-center justify-center rounded-[2px] border border-linie text-kreide-60"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full border border-linie-hell/70 bg-flaeche-hoch text-kreide-60 transition-colors hover:bg-flaeche-hell hover:text-kreide"
           >
-            <X size={14} weight="bold" />
+            <X size={15} weight="bold" />
           </button>
         </div>
 
@@ -360,7 +361,7 @@ export function Tagesdetail({
                                   new Date(`${auswahl.tag}T${hh}:${mm}`).toISOString()
                                 )
                               }}
-                              className="min-h-11 w-28 rounded-[2px] bg-transparent text-center tnum text-[12px] text-kreide"
+                              className="min-h-11 w-28 rounded-[10px] bg-transparent text-center tnum text-[12px] text-kreide"
                             />
                           ) : (
                             <span className="flex min-h-11 w-28 items-center justify-center text-[10px] text-kreide-52">
@@ -371,7 +372,7 @@ export function Tagesdetail({
                             type="button"
                             aria-label={`${einheitName} löschen`}
                             onClick={() => onLoeschen?.(e.id)}
-                            className="flex size-11 shrink-0 items-center justify-center rounded-[2px] border border-linie text-kreide-60"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-linie text-kreide-60"
                           >
                             <Trash size={13} weight="bold" />
                           </button>

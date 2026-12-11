@@ -2,15 +2,14 @@ import type { ReactNode } from 'react'
 import type { FeldId } from '../lib/types'
 
 /**
- * ein zeichen je feld, rechts neben dem wort. es steht dort als merkhilfe für
- * den daumen, nicht als ersatz für die schrift: das wort bleibt stehen und
- * behält die kante links, an der die ganze liste ausgerichtet ist; das zeichen
- * kommt dahinter dazu. deshalb ist es `aria-hidden` — eine vorlesestimme, die
- * „boxen, boxhandschuh" sagt, wiederholt sich nur.
+ * ein zeichen je feld, links vor dem wort in seinem kästchen (`feld-badge`).
+ * es steht dort als merkhilfe für den daumen, nicht als ersatz für die schrift:
+ * das wort bleibt stehen. deshalb ist es `aria-hidden` — eine vorlesestimme,
+ * die „boxen, boxhandschuh" sagt, wiederholt sich nur.
  *
- * gezeichnet wie der rest der app: haarlinien, radius 2px, keine flächen, keine
- * sechste farbe. die farbe kommt über `currentColor` aus der zeile, damit das
- * zeichen mit dem wort zusammen hell wird, wenn der tag gesetzt ist.
+ * gezeichnet als linie, keine flächen, keine sechste farbe. die farbe kommt
+ * über `currentColor` aus dem kästchen, damit das zeichen in der eigenen farbe
+ * leuchtet, wenn der tag gesetzt ist.
  *
  * eigene pfade statt phosphor, weil DESIGN.md abschnitt 3 phosphor auf `minus`
  * und `plus` festlegt — und weil ein zeichensatz von der stange in dieser
@@ -65,7 +64,7 @@ const PFADE: Record<FeldId, ReactNode> = {
 
 type Props = {
   feld: FeldId
-  /** 20px trägt neben der 22px-überschrift, ohne sie zu überstimmen */
+  /** 20px trägt neben der 20px-überschrift, ohne sie zu überstimmen */
   size?: number
   className?: string
 }

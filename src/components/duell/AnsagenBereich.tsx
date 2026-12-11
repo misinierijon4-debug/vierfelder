@@ -199,7 +199,7 @@ export const AnsagenBereich = memo(function AnsagenBereich({
   return (
     <section aria-labelledby="ansagen-titel" className="first:mt-0">
       <div className="flex min-h-10 flex-wrap items-end justify-between gap-x-3 gap-y-1">
-        <h2 id="ansagen-titel" className="display text-[24px] font-bold leading-none text-kreide">
+        <h2 id="ansagen-titel" className="display text-[22px] font-bold leading-none text-kreide">
           ansagen
         </h2>
         <span className="flex items-center gap-2 pb-0.5 text-[11px] text-kreide-52">
@@ -207,7 +207,7 @@ export const AnsagenBereich = memo(function AnsagenBereich({
             {Array.from({ length: ANSAGEN_JE_WOCHE }, (_, i) => (
               <span
                 key={i}
-                className="size-2.5 rounded-[1px] border"
+                className="size-2.5 rounded-full border"
                 style={{
                   borderColor: i < verbleibend ? ich.farbe : ich.leer,
                   background: i < verbleibend ? ich.farbe : 'transparent',
@@ -234,14 +234,14 @@ export const AnsagenBereich = memo(function AnsagenBereich({
               <div key={rang} role="group" aria-labelledby={`ansagen-gruppe-${rang}`}>
                 <h3
                   id={`ansagen-gruppe-${rang}`}
-                  className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em]"
+                  className="flex items-center gap-2 text-[12px] font-semibold"
                   style={{ color: farbe ?? undefined }}
                 >
-                  {farbe && <span aria-hidden="true" className="size-2.5 rounded-[1px]" style={{ background: farbe }} />}
+                  {farbe && <span aria-hidden="true" className="size-2 rounded-full" style={{ background: farbe }} />}
                   <span className={farbe ? '' : 'text-kreide-60'}>{gruppenTitel(rang, me)}</span>
                   <span className="tnum font-normal text-kreide-52">· {liste.length}</span>
                 </h3>
-                <div className="mt-2 space-y-2">
+                <div className="mt-2 space-y-2.5">
                   <AnimatePresence initial={false}>
                     {liste.map(({ ansage, stand, gegen, lage }) => (
                       <AnsageKarte
@@ -275,42 +275,48 @@ export const AnsagenBereich = memo(function AnsagenBereich({
         ) : offeneFelder.length === 0 ? (
           <p className="mt-3 text-[12px] text-kreide-60">für {er.name} gibt es gerade kein faires ziel.</p>
         ) : (
-          <div className="mt-3">
-            {/* eine zeile mit der marke in der eigenen farbe, keine helle fläche */}
+          <div className="mt-4">
             <button
               type="button"
               onClick={() => oeffne(null)}
-              className="flex min-h-12 w-full items-center justify-between gap-3 border-y border-linie text-left transition-opacity active:opacity-70"
+              className="karte-interaktiv flex min-h-13 w-full items-center justify-between gap-3 px-4 py-3 text-left"
+              style={{
+                borderColor: `color-mix(in srgb, ${ich.farbe} 35%, var(--linie))`,
+                background: `color-mix(in srgb, ${ich.farbe} 8%, var(--flaeche))`,
+              }}
             >
               <span className="text-[15px] font-semibold text-kreide">{er.name} herausfordern</span>
               <span
                 aria-hidden="true"
-                className="flex size-[22px] items-center justify-center rounded-[2px] border text-[15px] leading-none"
-                style={{ borderColor: ich.farbe, color: ich.farbe }}
+                className="flex size-7 items-center justify-center rounded-[10px] text-[16px] font-bold leading-none"
+                style={{
+                  background: `color-mix(in srgb, ${ich.farbe} 18%, var(--grund))`,
+                  color: ich.farbe,
+                }}
               >
                 +
               </span>
             </button>
 
             {gezeigt.length > 0 && (
-              <div className="mt-3">
+              <div className="mt-4">
                 <div className="flex items-center justify-between gap-3">
-                  <h3 className="text-[12px] text-kreide-60">vorschläge für {er.name}</h3>
-                  <span aria-live="polite" className="text-[10px] text-kreide-52">
+                  <h3 className="text-[12px] font-medium text-kreide-60">vorschläge für {er.name}</h3>
+                  <span aria-live="polite" className="text-[11px] text-kreide-52">
                     {eniLaeuft ? 'eni überlegt …' : ''}
                   </span>
                 </div>
-                <ul className="mt-1 divide-y divide-linie border-b border-linie">
+                <ul className="mt-2 space-y-2">
                   {gezeigt.map((v) => (
                     <li key={v.feld}>
                       <button
                         type="button"
                         onClick={() => oeffne({ feld: v.feld, stufe: v.stufe })}
-                        className="flex min-h-11 w-full items-baseline justify-between gap-3 py-2 text-left"
+                        className="karte-interaktiv flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left"
                         aria-label={`vorschlag: ${ansageZielText(v.feld, v.ziel)}, ${STUFEN_TEXT[v.stufe]}, ${STUFEN_EINSATZ[v.stufe]} ${STUFEN_EINSATZ[v.stufe] === 1 ? 'punkt' : 'punkte'}`}
                       >
                         <span className="text-[15px] font-bold text-kreide">{ansageZielText(v.feld, v.ziel)}</span>
-                        <span className="tnum text-[12px] text-kreide-60">
+                        <span className="tnum shrink-0 rounded-full bg-grund/70 px-2.5 py-0.5 text-[11px] font-medium text-kreide-60">
                           {STUFEN_TEXT[v.stufe]} · {STUFEN_EINSATZ[v.stufe]} {STUFEN_EINSATZ[v.stufe] === 1 ? 'punkt' : 'punkte'}
                         </span>
                       </button>
@@ -330,7 +336,7 @@ export const AnsagenBereich = memo(function AnsagenBereich({
         <summary className="min-h-11 cursor-pointer py-3 text-kreide-60 transition-colors hover:text-kreide">
           so funktionieren ansagen
         </summary>
-        <ul className="space-y-1.5 pb-2">
+        <ul className="space-y-1.5 rounded-[14px] border border-linie bg-flaeche/60 p-3.5">
           <li>
             du forderst {er.name} in einem feld heraus. das ziel rechnet die app aus {er.name}s schnitt der letzten vier
             wochen — immer darüber, nie unter dem mindestwert.
@@ -373,8 +379,8 @@ export const AnsagenBereich = memo(function AnsagenBereich({
 function Leer({ me, kannAnsagen }: { me: UserId; kannAnsagen: boolean }) {
   const er = other(me)
   return (
-    <div className="mt-3 border-y border-linie py-5">
-      <p className="display text-[26px] font-bold leading-[1.05] text-kreide">
+    <div className="karte mt-3 p-5">
+      <p className="display text-[24px] font-bold leading-[1.1] text-kreide">
         diese woche noch
         <br />
         keine ansage.
@@ -384,9 +390,9 @@ function Leer({ me, kannAnsagen }: { me: UserId; kannAnsagen: boolean }) {
           ? `fordere ${er.name} heraus. liefert ${er.name}, gehen die punkte an ${er.name}. wenn nicht, an dich.`
           : `hier stehen die ansagen der woche, sobald eine läuft.`}
       </p>
-      <div className="mt-4 flex gap-1" aria-hidden="true">
+      <div className="mt-4 flex gap-1.5" aria-hidden="true">
         {Array.from({ length: 4 }, (_, i) => (
-          <span key={i} className="size-[22px] rounded-[2px] border" style={{ borderColor: er.leer }} />
+          <span key={i} className="size-[24px] rounded-[6px] border" style={{ borderColor: er.leer }} />
         ))}
       </div>
     </div>
