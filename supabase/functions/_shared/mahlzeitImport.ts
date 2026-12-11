@@ -64,7 +64,7 @@ function antwort(status: number, body: Record<string, unknown>): Response {
 }
 
 /** Validates that the configured Supabase URL is HTTPS (or localhost HTTP for tests). */
-function sichereSupabaseUrl(roh: string | undefined): string | null {
+export function sichereSupabaseUrl(roh: string | undefined): string | null {
   if (!roh?.trim()) return null
   try {
     const url = new URL(roh.trim())
@@ -78,7 +78,7 @@ function sichereSupabaseUrl(roh: string | undefined): string | null {
 }
 
 /** Constant-time equality over SHA-256 digests to avoid timing and length leaks. */
-async function vergleicheGeheimnis(a: string, b: string): Promise<boolean> {
+export async function vergleicheGeheimnis(a: string, b: string): Promise<boolean> {
   const encoder = new TextEncoder()
   const [hashA, hashB] = await Promise.all([
     crypto.subtle.digest('SHA-256', encoder.encode(a)),
