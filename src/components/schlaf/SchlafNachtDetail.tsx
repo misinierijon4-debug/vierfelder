@@ -12,6 +12,8 @@ import { PhasenZeitstrahl } from './PhasenZeitstrahl'
 import { Ring } from './Ring'
 
 const MORGEN = new Intl.DateTimeFormat('de-DE', { weekday: 'long' })
+/** punkte mit deutschem komma: „+8,1 pt“, nie „+8.1 pt“ */
+const PUNKTE = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
 
 type Props = {
   naechte: Schlafnacht[]
@@ -172,68 +174,100 @@ export function SchlafNachtDetail({
                 </div>
               </div>
 
-              {/* nebenzeilen wie die abweichung vom median duerfen umbrechen,
-                  statt mitten im wort abgeschnitten zu werden */}
-              <dl className="grid grid-cols-3 divide-x divide-linie border-t border-linie">
-                <div className="min-w-0 px-3 py-3">
+              {/* zwei zeiten nebeneinander, je eine kurze nebenzeile. die
+                  effizienz steht nicht hier, sondern unten bei ihrem teilwert,
+                  und die abweichung vom median bei der regelmaessigkeit —
+                  dort, wo sie zaehlt. */}
+              <dl className="grid grid-cols-2 divide-x divide-linie border-t border-linie">
+                <div className="min-w-0 px-4 py-3">
                   <dt className="text-[11px] text-kreide-52">eingeschlafen</dt>
                   <dd className="mt-1">
-                    <span className="tnum block text-[14px] font-semibold text-kreide">
+                    <span className="tnum block text-[16px] font-semibold leading-none text-kreide">
                       {analyse.einschlafUhrzeit}
                     </span>
                     {analyse.einschlafdauerMinuten !== null && (
-                      <span className="tnum mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
+                      <span className="tnum mt-1 block text-pretty text-[11px] leading-snug text-kreide-52">
                         {analyse.einschlafdauerMinuten < 1
                           ? 'sofort'
                           : `nach ${formatDauer(analyse.einschlafdauerMinuten)} im bett`}
                       </span>
                     )}
-                    {medianInfo !== null && (
-                      <span className="tnum mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
-                        {Math.round(medianInfo.abweichung)} min vom median ({medianInfo.basis}{' '}
-                        {medianInfo.basis === 1 ? 'nacht' : 'nächte'})
-                      </span>
-                    )}
                   </dd>
                 </div>
-                <div className="min-w-0 px-3 py-3">
+                <div className="min-w-0 px-4 py-3">
                   <dt className="text-[11px] text-kreide-52">aufgewacht</dt>
                   <dd className="mt-1">
-                    <span className="tnum block text-[14px] font-semibold text-kreide">
+                    <span className="tnum block text-[16px] font-semibold leading-none text-kreide">
                       {analyse.hatZeitfensterDaten ? analyse.aufwachUhrzeit : '—'}
                     </span>
                     {analyse.imBettBisUhrzeit !== null && (
-                      <span className="tnum mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
+                      <span className="tnum mt-1 block text-pretty text-[11px] leading-snug text-kreide-52">
                         bis {analyse.imBettBisUhrzeit} im bett
                       </span>
                     )}
                   </dd>
                 </div>
-                <div className="min-w-0 px-3 py-3">
-                  <dt className="text-[11px] text-kreide-52">effizienz</dt>
-                  <dd className="tnum mt-1 text-[14px] font-semibold text-kreide">
-                    {analyse.effizienz === null ? '—' : `${analyse.effizienz}%`}
-                  </dd>
-                </div>
               </dl>
 
-              {/* das raster der teilwerte waechst mit der breite, damit auf
-                  390px kein label abgeschnitten wird */}
-              {scoreZeilen.length > 0 && (
-                <div className="grid grid-cols-2 gap-2 border-t border-linie bg-grund/30 p-3 min-[340px]:grid-cols-3 sm:grid-cols-5">
-                  {scoreZeilen.map((zeile) => (
-                    <div key={zeile.id} className="min-w-0 rounded-[10px] border border-linie/70 bg-flaeche px-2.5 py-2">
-                      <p className="text-[10px] leading-tight text-kreide-52">{zeile.label}</p>
-                      <p className="tnum mt-1 text-[14px] font-semibold text-kreide">
-                        {zeile.wert === null ? '—' : String(Math.round(zeile.wert))}
-                      </p>
-                      <p className="mt-0.5 text-[10px] leading-tight text-kreide-52">
-                        {zeile.punkte === null ? 'ohne punkte' : `+${zeile.punkte} pt`}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* die teilwerte des nachtwerts als liste statt als kaesten:
+                  fuenf gleich gebaute zeilen, kein loch in der zweiten reihe,
+                  der balken zeigt den wert (unter 360px nur die zahl), rechts
+                  stehen die punkte. */}
+              {scoreZeilen.length > 0 ? (
+                <ul aria-label="teilwerte des nachtwerts" className="border-t border-linie px-4 py-2">
+                  {scoreZeilen.map((zeile) => {
+                    const nebenzeile =
+                      zeile.id === 'effizienz' && analyse.effizienz !== null
+                        ? `${analyse.effizienz}% im bett geschlafen`
+                        : zeile.id === 'regelmaessigkeit' && medianInfo !== null
+                          ? `${Math.round(medianInfo.abweichung)} min neben dem üblichen einschlafen`
+                          : null
+                    const wert = zeile.wert === null ? null : Math.max(0, Math.min(100, Math.round(zeile.wert)))
+                    return (
+                      <li
+                        key={zeile.id}
+                        className="grid grid-cols-[minmax(0,1fr)_28px_48px] items-center gap-x-2.5 py-2 min-[360px]:grid-cols-[minmax(0,1fr)_72px_28px_52px]"
+                      >
+                        <span className="min-w-0">
+                          <span className="block text-[12px] text-kreide-60">{zeile.label}</span>
+                          {nebenzeile && (
+                            <span className="tnum mt-0.5 block text-pretty text-[10px] leading-snug text-kreide-52">
+                              {nebenzeile}
+                            </span>
+                          )}
+                        </span>
+                        <span aria-hidden="true" className="relative hidden h-1.5 overflow-hidden rounded-full bg-flaeche-hell min-[360px]:block">
+                          {wert !== null && (
+                            <span
+                              className="absolute inset-y-0 left-0 block rounded-full"
+                              style={{ width: `${wert}%`, background: person.farbe }}
+                            />
+                          )}
+                        </span>
+                        <span className="tnum text-right text-[13px] font-semibold text-kreide">
+                          {wert === null ? '—' : wert}
+                        </span>
+                        <span className="tnum text-right text-[11px] text-kreide-52">
+                          {zeile.punkte === null ? (
+                            <>
+                              <span aria-hidden="true">–</span>
+                              <span className="sr-only">ohne punkte</span>
+                            </>
+                          ) : (
+                            `+${PUNKTE.format(zeile.punkte)} pt`
+                          )}
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : analyse.effizienz !== null ? (
+                <p className="tnum border-t border-linie px-4 py-3 text-[11px] text-kreide-52">
+                  effizienz {analyse.effizienz}%
+                  {medianInfo !== null &&
+                    ` · ${Math.round(medianInfo.abweichung)} min neben dem üblichen einschlafen`}
+                </p>
+              ) : null}
             </div>
 
             <PhasenZeitstrahl
