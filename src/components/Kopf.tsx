@@ -28,7 +28,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
   const kw = isoWeek(heute)
   const ich = userDef(me)
   const er = other(me)
-  // Softly tint the scoreboard card ambient wash toward the current leader.
+  // die anzeigetafel leuchtet schwach in der farbe dessen, der die woche führt
   const fuehrungsFarbe =
     match.wocheDiff > 0 ? ich.farbe : match.wocheDiff < 0 ? er.farbe : null
   const dominanzProzent = Math.max(6, Math.min(94, match.dominanzVerhaeltnis * 100))
@@ -55,7 +55,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
             transition={{ duration: reduced ? 0 : 0.24, ease: EASE_WEICH }}
             className="space-y-3"
           >
-            {/* Top identity row: brand wordmark, readable date, and ENI shortcut. */}
+            {/* oben: name der app, woche und datum, der weg zu ENI */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
               <EniTuer onOeffnen={onEni} />
             </div>
 
-            {/* Living head-to-head scoreboard card. */}
+            {/* die anzeigetafel: beide wochenstände gegeneinander */}
             <div
               className="karte relative overflow-hidden p-4"
               style={{
@@ -85,7 +85,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
               }}
             >
               <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-3 max-[239px]:gap-1">
-                {/* Active player side */}
+                {/* links: ich */}
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-1.5 text-[12px] leading-none text-kreide-60 max-[239px]:flex-col max-[239px]:items-start max-[239px]:gap-0.5">
                     <span className="size-2 shrink-0 rounded-full" style={{ background: ich.farbe }} aria-hidden="true" />
@@ -110,7 +110,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
                   </div>
                 </div>
 
-                {/* Center weekly lead badge */}
+                {/* mitte: vorsprung der woche */}
                 <div className="flex flex-col items-center pb-1">
                   <span className="text-[11px] font-medium text-kreide-52">
                     woche
@@ -128,7 +128,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
                   </span>
                 </div>
 
-                {/* Partner side */}
+                {/* rechts: der andere */}
                 <div className="min-w-0 text-right">
                   <div className="flex flex-wrap items-center justify-end gap-1.5 text-[12px] leading-none text-kreide-60 max-[239px]:flex-col-reverse max-[239px]:items-end max-[239px]:gap-0.5">
                     <span className="text-[11px] text-kreide-52">
@@ -154,7 +154,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
                 </div>
               </div>
 
-              {/* Tactile tug-of-war dominance bar */}
+              {/* tauziehen: der balken teilt sich nach dem dominanzverhältnis */}
               <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-grund/80 p-[1px]">
                 <div className="flex h-full w-full gap-[3px]">
                   <div
@@ -171,7 +171,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
                 </div>
               </div>
 
-              {/* Match status strip inside the scoreboard */}
+              {/* statuszeile des duells */}
               <div className="mt-3 flex items-center justify-between gap-2 rounded-[10px] bg-grund/65 px-3 py-1.5 text-[12px] font-medium text-kreide-60">
                 <span className="truncate">{match.statusText}</span>
                 {match.restprogramm.matchballIch && (
@@ -205,7 +205,7 @@ export const Kopf = memo(function Kopf({ heute, woche, zustand, me, match, bilan
   )
 })
 
-/** Visual five-dot daily completion meter next to each player's weekly total. */
+/** fünf punkte neben dem wochenstand: wie viele felder heute erledigt sind */
 function Tagespunkte({ anzahl, farbe, rechts = false }: { anzahl: number; farbe: string; rechts?: boolean }) {
   return (
     <span

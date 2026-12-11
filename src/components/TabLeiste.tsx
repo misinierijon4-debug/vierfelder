@@ -15,11 +15,12 @@ const TABS: Array<{ id: AppTab; label: string }> = [
   { id: 'tracker', label: 'tracker' },
   { id: 'duell', label: 'duell' },
   { id: 'schlaf', label: 'schlaf' },
-  // Exams, grades, and Abitur projection: labeled by its goal.
+  // klausuren, noten und abiprognose: der tab heißt nach dem, worum es geht
   { id: 'noten', label: 'abi' },
 ]
 
-/** Compact inline tab glyphs keep the initial JS bundle lean while matching Feldsymbole stroke weight. */
+/** eigene kleine zeichen statt einer icon-bibliothek: sie liegen im startbündel
+ * und haben dieselbe strichstärke wie die feldsymbole. */
 const TAB_SYMBOLE: Record<AppTab, ReactNode> = {
   tracker: (
     <>
@@ -52,8 +53,9 @@ export function hauptbereichTabId(tab: AppTab) {
 }
 
 /**
- * Memoized so the shared layoutId indicator only measures on tab switches,
- * avoiding full-page layout thrashing on habit taps below.
+ * `memo`, weil der indikator per `layoutId` gleitet: motion misst ihn bei jedem
+ * render neu aus, und das erzwingt ein layout der ganzen seite. die leiste
+ * aendert sich aber nur beim tabwechsel, nicht bei jedem tap darunter.
  */
 export const TabLeiste = memo(function TabLeiste({ aktiverTab, onTabWechsel, hinweise }: Props) {
   const wechslePerTastatur = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {

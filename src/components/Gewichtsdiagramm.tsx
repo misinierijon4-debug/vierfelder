@@ -112,7 +112,7 @@ export const Gewichtsdiagramm = memo(function Gewichtsdiagramm({ gewichte, heute
               aria-label={f.ariaLabel}
               aria-pressed={gewaehlt === f.wert}
               onClick={() => setGewaehlt(f.wert)}
-              className={`flex min-h-11 min-w-11 items-center justify-center rounded-[8px] px-2 text-[12px] transition-colors duration-150 ${
+              className={`flex min-h-11 min-w-11 items-center justify-center rounded-[10px] px-2 text-[12px] transition-colors duration-150 ${
                 gewaehlt === f.wert
                   ? 'bg-flaeche-hoch font-bold underline decoration-2 underline-offset-4'
                   : 'hover:text-kreide'

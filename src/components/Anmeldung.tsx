@@ -76,7 +76,7 @@ export function Anmeldung() {
               disabled={laeuft || !email || !passwort}
               whileTap={reduced || laeuft ? undefined : { scale: 0.985 }}
               transition={{ duration: 0.09, ease: EASE }}
-              className="display h-12 w-full rounded-[12px] bg-kreide text-[15px] font-bold lowercase text-grund transition-opacity duration-150 hover:opacity-92 disabled:opacity-35"
+              className="display h-12 w-full rounded-[10px] bg-kreide text-[15px] font-bold lowercase text-grund transition-opacity duration-150 hover:opacity-92 disabled:opacity-35"
             >
               {laeuft ? 'wird geprüft' : 'anmelden'}
             </motion.button>
@@ -134,7 +134,7 @@ function Feld({
         autoComplete={autoComplete}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1.5 h-12 w-full rounded-[12px] border border-linie-hell bg-grund/80 px-3.5 text-[15px] text-kreide outline-none transition-colors duration-150 focus:border-erijon"
+        className="mt-1.5 h-12 w-full rounded-[10px] border border-linie-hell bg-grund/80 px-3.5 text-[15px] text-kreide outline-none transition-colors duration-150 focus:border-erijon"
       />
     </label>
   )

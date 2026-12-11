@@ -65,7 +65,7 @@ export const AnsageKarte = memo(function AnsageKarte({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: ANSAGE.schritt, ease: EASE }}
       aria-labelledby={titelId}
-      className={`relative overflow-hidden rounded-[18px] border ${leise ? 'border-linie bg-flaeche/70' : 'karte'}`}
+      className={`relative overflow-hidden rounded-[20px] border ${leise ? 'border-linie bg-flaeche/70' : 'karte'}`}
       style={
         !leise
           ? {
@@ -75,7 +75,7 @@ export const AnsageKarte = memo(function AnsageKarte({
           : undefined
       }
     >
-      {/* Top accent strip belongs to the player who must deliver. */}
+      {/* die kante gehört der person, die liefern muss — wie der stand darunter */}
       <div className={leise ? 'h-[2px]' : 'h-[3px]'} style={{ background: an.farbe }} aria-hidden="true" />
       <div className="px-4 pb-3.5 pt-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-[12px] text-kreide-60">
@@ -132,6 +132,11 @@ export const AnsageKarte = memo(function AnsageKarte({
   )
 })
 
+/**
+ * die zellen einer person: eine je nötigem tag, gefüllt in ihrer farbe, so
+ * groß wie eine zelle im raster. bei „du auch“ stehen zwei bahnen
+ * untereinander, dann mit name und stand je zeile.
+ */
 function Bahn({ person, me, stand, mitName }: { person: UserId; me: UserId; stand: AnsageStand; mitName: boolean }) {
   const p = userDef(person)
   const reduced = useReducedMotion()
@@ -281,7 +286,7 @@ function ReaktionsKnoepfe({
             onClick={() => setBestaetigung('kontern')}
             disabled={!lage.kontern || sendet !== null}
             aria-describedby={`kontern-${ansage.id}`}
-            className="flex min-h-14 flex-col items-start justify-center rounded-[12px] border border-linie-hell bg-grund/80 px-3 text-left transition-colors hover:border-kontroll-rand hover:bg-flaeche-hoch disabled:opacity-40"
+            className="flex min-h-14 flex-col items-start justify-center rounded-[10px] border border-linie-hell bg-grund/80 px-3 text-left transition-colors hover:border-kontroll-rand hover:bg-flaeche-hoch disabled:opacity-40"
           >
             <span className="text-[14px] font-bold text-kreide">{sendet === 'kontern' ? 'wird gesendet …' : 'kontern'}</span>
             <span id={`kontern-${ansage.id}`} className="tnum text-[11px] text-kreide-60">
@@ -293,7 +298,7 @@ function ReaktionsKnoepfe({
             onClick={() => setBestaetigung('duAuch')}
             disabled={sendet !== null}
             aria-describedby={`duauch-${ansage.id}`}
-            className="flex min-h-14 flex-col items-start justify-center rounded-[12px] border border-linie-hell bg-grund/80 px-3 text-left transition-colors hover:border-kontroll-rand hover:bg-flaeche-hoch disabled:opacity-40"
+            className="flex min-h-14 flex-col items-start justify-center rounded-[10px] border border-linie-hell bg-grund/80 px-3 text-left transition-colors hover:border-kontroll-rand hover:bg-flaeche-hoch disabled:opacity-40"
           >
             <span className="text-[14px] font-bold text-kreide">{sendet === 'duAuch' ? 'wird gesendet …' : 'du auch'}</span>
             <span id={`duauch-${ansage.id}`} className="tnum text-[11px] text-kreide-60">
@@ -369,7 +374,7 @@ function Ergebnis({
           >
             <span className="flex items-center gap-2">
               <span
-                className="rounded-[2px] border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em]"
+                className="rounded-[6px] border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em]"
                 style={{
                   borderColor: s.status === 'geschafft' ? userDef(a.an).farbe : userDef(a.von).farbe,
                   color: s.status === 'geschafft' ? userDef(a.an).farbe : userDef(a.von).farbe,

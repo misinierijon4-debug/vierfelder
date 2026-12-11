@@ -3,15 +3,16 @@ import { ABHAKEN, EASE } from '../lib/motion'
 
 type Props = {
   gesetzt: boolean
-  /** Manual entry: soft tinted fill + crisp colored outline instead of solid measured badge. */
+  /** gesetzt, aber nur behauptet: blasse fläche mit farbigem rand statt voller marke */
   halb: boolean
   farbe: string
 }
 
 /**
- * Tactile squircle completion indicator. Preserves the honest visual distinction
- * between verified/measured sessions (solid fill + dark check) and manual taps
- * (tinted fill + colored rim + colored check).
+ * die zentrale interaktion. kein natives input.
+ * gemessen ist voll in der eigenen farbe mit dunklem haken, getippt ist eine
+ * blasse fläche mit farbigem rand und farbigem haken — wie im raster.
+ * die zeile darum ist das eigentliche ziel, deshalb ist das hier nur die anzeige.
  */
 export function Marke({ gesetzt, halb, farbe }: Props) {
   const reduced = useReducedMotion()
@@ -19,7 +20,7 @@ export function Marke({ gesetzt, halb, farbe }: Props) {
   return (
     <span className="relative flex size-10 shrink-0 items-center justify-center">
       <span
-        className="relative flex size-9 items-center justify-center rounded-[11px] border-[1.5px] transition-[border-color,background-color,box-shadow] duration-200"
+        className="relative flex size-9 items-center justify-center rounded-[10px] border-[1.5px] transition-[border-color,background-color,box-shadow] duration-200"
         style={{
           borderColor: gesetzt ? farbe : 'var(--marke-rand)',
           background: gesetzt ? 'transparent' : 'color-mix(in srgb, var(--grund) 65%, transparent)',

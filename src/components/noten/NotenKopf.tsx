@@ -13,7 +13,7 @@ export function NotenKopf({ stand, me }: { stand: Notenstand; me: UserId }) {
     <section aria-labelledby="noten-kopf" className="karte p-4">
       <h2 id="noten-kopf" className="sr-only">noten</h2>
       <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-[12px] border border-linie bg-grund/50 p-3">
+        <div className="rounded-[10px] border border-linie bg-grund/50 p-3">
           <p className="text-[11px] text-kreide-52">fachschnitt</p>
           <p className="mt-1 flex items-baseline gap-1.5">
             {schnitt === null ? <span className="tnum text-[34px] font-bold text-kreide-52">–</span> : <Zahl value={schnitt.toFixed(1).replace('.', ',')} className="text-[34px] font-bold" style={{ color: personenfarbe }} />}
@@ -23,7 +23,7 @@ export function NotenKopf({ stand, me }: { stand: Notenstand; me: UserId }) {
             {schnitt === null ? 'noch keine note' : `note ${punkteZuNote(schnitt).toFixed(1).replace('.', ',')}`}
           </p>
         </div>
-        <div role="group" aria-label="abiprognose" aria-live="polite" aria-atomic="true" className="rounded-[12px] border border-linie bg-grund/50 p-3 text-right">
+        <div role="group" aria-label="abiprognose" aria-live="polite" aria-atomic="true" className="rounded-[10px] border border-linie bg-grund/50 p-3 text-right">
           <p className="text-[11px] text-kreide-52">abiprognose</p>
           <p className="mt-1">
             {auswertung.status === 'unvollstaendig' ? (

@@ -115,7 +115,7 @@ export const DuellTab = memo(function DuellTab({
             { person: ich, info: match.belegIch, du: true },
             { person: er, info: match.belegEr, du: false },
           ].map(({ person, info, du }) => (
-            <div key={person.id} className="rounded-[12px] border border-linie bg-grund/55 px-3.5 py-3">
+            <div key={person.id} className="rounded-[10px] border border-linie bg-grund/55 px-3.5 py-3">
               <div className="flex items-center gap-1.5 text-[12px] text-kreide-60">
                 <span className="size-2 rounded-full" style={{ background: person.farbe }} aria-hidden="true" />
                 <span>{person.name}{du ? ' · du' : ''}</span>
@@ -151,7 +151,7 @@ export const DuellTab = memo(function DuellTab({
           )}
         </div>
         {abrechnung ? (
-          <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[12px] border border-linie bg-grund/60 px-3.5 py-2 text-[12px]">
+          <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[10px] border border-linie bg-grund/60 px-3.5 py-2 text-[12px]">
             <span className="text-kreide-60">
               kw <span className="tnum">{abrechnungKw}</span> abgerechnet
               {archivHinweis && (
@@ -166,7 +166,7 @@ export const DuellTab = memo(function DuellTab({
             </span>
           </div>
         ) : (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-grund/45 px-3 py-2">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-[10px] bg-grund/45 px-3 py-2">
             <span
               role="status"
               aria-live="polite"
@@ -192,7 +192,7 @@ export const DuellTab = memo(function DuellTab({
             </button>
           </div>
         )}
-        <div className="mt-3 grid grid-cols-3 gap-2 rounded-[12px] border border-linie bg-grund/55 p-2.5 text-center">
+        <div className="mt-3 grid grid-cols-3 gap-2 rounded-[10px] border border-linie bg-grund/55 p-2.5 text-center">
           <BilanzZahl label={ich.name} wert={historie.siegeIch} farbe={ich.farbe} />
           <BilanzZahl label="remis" wert={historie.unentschieden} farbe="var(--kreide)" />
           <BilanzZahl label={er.name} wert={historie.siegeEr} farbe={er.farbe} />

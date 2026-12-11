@@ -361,7 +361,7 @@ export function Tagesdetail({
                                   new Date(`${auswahl.tag}T${hh}:${mm}`).toISOString()
                                 )
                               }}
-                              className="min-h-11 w-28 rounded-[2px] bg-transparent text-center tnum text-[12px] text-kreide"
+                              className="min-h-11 w-28 rounded-[10px] bg-transparent text-center tnum text-[12px] text-kreide"
                             />
                           ) : (
                             <span className="flex min-h-11 w-28 items-center justify-center text-[10px] text-kreide-52">
@@ -372,7 +372,7 @@ export function Tagesdetail({
                             type="button"
                             aria-label={`${einheitName} löschen`}
                             onClick={() => onLoeschen?.(e.id)}
-                            className="flex size-11 shrink-0 items-center justify-center rounded-[2px] border border-linie text-kreide-60"
+                            className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-linie text-kreide-60"
                           >
                             <Trash size={13} weight="bold" />
                           </button>

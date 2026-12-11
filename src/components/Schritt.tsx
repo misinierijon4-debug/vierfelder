@@ -28,7 +28,7 @@ export function Schritt({
       }}
       className="group flex h-11 w-11 items-center justify-center rounded-[10px] text-kreide-60 transition-colors duration-150 hover:text-kreide disabled:opacity-35"
     >
-      <span className="flex h-8 w-9 items-center justify-center rounded-[9px] border border-linie-hell/80 bg-flaeche-hoch transition-colors duration-150 group-hover:border-kontroll-rand group-hover:bg-flaeche-hell">
+      <span className="flex h-8 w-9 items-center justify-center rounded-[10px] border border-linie-hell/80 bg-flaeche-hoch transition-colors duration-150 group-hover:border-kontroll-rand group-hover:bg-flaeche-hell">
         {children}
       </span>
     </motion.button>

@@ -25,6 +25,14 @@ type Props = {
   druck?: DruckStatus
 }
 
+/**
+ * Feste breite für jedes badge.
+ *
+ * Das urteil kommt asynchron und kann sich ändern, sobald der dienst antwortet
+ * — „routine“ heute, „kraftakt“ eine sekunde später. Ein kasten, der mit dem
+ * wort wächst, würde in genau dem moment die zeitangabe verschieben. Deshalb
+ * steht die breite vorher fest und nur der text darin wechselt.
+ */
 const BADGE_STIL =
   'inline-block min-w-[62px] shrink-0 rounded-[6px] border border-linie-hell/80 bg-flaeche-hoch px-1.5 py-0.5 text-center text-[9px] font-semibold text-kreide'
 
@@ -54,6 +62,9 @@ export const RivalitaetsTicker = memo(function RivalitaetsTicker({
   useEffect(() => {
     let aktiv = true
     const anreichern = async () => {
+      // erst hier geladen, nicht oben: die zuordnung samt anweisungstexten und
+      // http-teil gehört nicht in den kaltstart. Bis der chunk da ist, steht
+      // die heuristik im badge.
       const { klassifiziereTickerEreignis } = await import('../../lib/duellKlassifizierung')
       if (!aktiv) return
       const urteile = await Promise.all(
@@ -77,12 +88,17 @@ export const RivalitaetsTicker = memo(function RivalitaetsTicker({
         return unveraendert ? alt : neu
       })
     }
+    // Der einzige weg hier heraus ist ein chunk, der offline nicht kommt.
+    // Dann bleibt stehen, was schon steht — kein grund, jemandem etwas zu sagen.
     void anreichern().catch(() => {})
     return () => {
       aktiv = false
     }
+    // `eintraege` entsteht bei jedem rendern neu und taugt nicht als abhängigkeit;
+    // `ids` ist derselbe inhalt als stabiler schlüssel.
   }, [ids, druck, me])
 
+  /** solange der dienst noch antwortet, steht die heuristik da — nie eine lücke */
   const badgeVon = (eintragId: string, istIch: boolean): RivalitaetsBadge =>
     badges[eintragId] ?? heuristischesBadge(druck, istIch)
 
@@ -122,6 +138,8 @@ export const RivalitaetsTicker = memo(function RivalitaetsTicker({
             </span>
           )}
         </div>
+        {/* der platz steht immer, auch wenn nichts darin steht: sonst rutschte
+            die zeitangabe, sobald der dienst „konter“ meldet */}
         <span
           className={BADGE_STIL + (akzent ? '' : ' invisible')}
           title={akzent ? BADGE_LANG[badge] : undefined}

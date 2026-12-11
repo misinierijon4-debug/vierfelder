@@ -40,7 +40,7 @@ export function SchlafRhythmus({ naechte, registrierte, woche }: Props) {
         >
           duell der woche
         </h2>
-        <div className="mt-2.5 rounded-[16px] border border-dashed border-linie bg-flaeche/50 px-4 py-5 text-center">
+        <div className="mt-2.5 rounded-[14px] border border-dashed border-linie bg-flaeche/50 px-4 py-5 text-center">
           <p className="text-[13px] font-medium text-kreide">duell wartet noch</p>
           <p className="mt-1 text-[11px] leading-snug text-kreide-52">
             {nichtVerbunden.map((u) => u.name).join(' und ')}{' '}

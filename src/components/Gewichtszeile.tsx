@@ -152,7 +152,9 @@ export const Gewichtszeile = memo(function Gewichtszeile({
             </button>
           ) : (
             <div className="ml-auto flex items-center gap-1.5 min-[260px]:ml-0">
-              {/* Text input avoids mobile decimal comma quirks of type=number. */}
+              {/* text statt number: number frisst das komma und liefert bei
+                  zwischenständen einen leeren wert zurück. 20px schrift, weil
+                  safari unter 16px beim fokus hineinzoomt und nicht zurück. */}
               <input
                 ref={feld}
                 type="text"
@@ -181,6 +183,7 @@ export const Gewichtszeile = memo(function Gewichtszeile({
             </div>
           )}
 
+          {/* voll heißt: die waage hat geschrieben. blass heißt: eingetippt */}
           <Marke gesetzt={gesetzt} halb={quelle === 'getippt'} farbe={farbe} />
         </div>
 
@@ -190,7 +193,7 @@ export const Gewichtszeile = memo(function Gewichtszeile({
           </p>
         )}
 
-        {/* Secondary stepper or confirm bar */}
+        {/* zweite zeile, feste touchhöhe wie in der bereichszeile */}
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-linie/70 bg-grund/35 px-3 py-1 min-[260px]:flex-nowrap">
           <Wechsel schluessel={entwurf === null ? 'schritte' : 'fertig'}>
             {entwurf === null ? (
@@ -212,14 +215,14 @@ export const Gewichtszeile = memo(function Gewichtszeile({
                 </Schritt>
               </div>
             ) : (
-              /* iOS decimal keyboards omit a Return button, so provide an explicit confirm chip. */
+              /* ios zeigt bei inputMode="decimal" keine return-taste */
               <button
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => feld.current?.blur()}
                 className="inline-flex min-h-11 items-center px-1 text-[12px] font-semibold text-kreide"
               >
-                <span className="rounded-[8px] border border-linie-hell bg-flaeche-hoch px-3 py-1.5">
+                <span className="rounded-[10px] border border-linie-hell bg-flaeche-hoch px-3 py-1.5">
                   fertig
                 </span>
               </button>

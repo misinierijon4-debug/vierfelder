@@ -5,7 +5,12 @@ type Props = {
 }
 
 /**
- * Tactile calendar trigger matching the app's rounded control scale and stroke weight.
+ * der weg in die historie, in derselben sprache wie der rest der oberflaeche:
+ * ein feld mit dem radius der knoepfe, linie und flaeche — wie die schritte
+ * und die marke daneben.
+ *
+ * sichtbar bleibt er klein (32px), damit er die kopfzeile nicht streckt; die
+ * trefferflaeche waechst ueber ein unsichtbares polster auf die vollen 44px.
  */
 export function KalenderKnopf({ label, onOeffnen }: Props) {
   return (

@@ -32,7 +32,7 @@ export function BerichtRaster({ bericht, grundVersatz, zustand }: Props) {
         <div key={person.id}>
           <div className="flex items-baseline justify-between gap-2">
             <span className="flex items-center gap-1.5 text-[11px] text-kreide-52">
-              <span className="size-2 rounded-[1px]" style={{ backgroundColor: person.farbe }} />
+              <span className="size-2 rounded-full" style={{ backgroundColor: person.farbe }} />
               {person.name}
             </span>
             <span className="tnum text-[13px] font-bold" style={{ color: person.farbe }}>
@@ -82,7 +82,7 @@ export function BerichtRaster({ bericht, grundVersatz, zustand }: Props) {
                           if (istGewaehlt) setAusgewaehlt(null)
                           else setAusgewaehlt({ personId: person.id, feldId: feld.id, spalte })
                         }}
-                        className={`h-4 rounded-[2px] transition-transform active:scale-95 focus-visible:outline-none ${
+                        className={`h-4 rounded-[6px] transition-transform active:scale-95 focus-visible:outline-none ${
                           istGewaehlt ? 'ring-1 ring-white/80 ring-offset-1 ring-offset-grund' : ''
                         }`}
                         style={{
@@ -140,7 +140,7 @@ export function BerichtRaster({ bericht, grundVersatz, zustand }: Props) {
               <motion.div
                 initial={{ opacity: 0, y: -2 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-2 flex items-center justify-between rounded-[2px] border border-linie bg-flaeche px-2.5 py-1.5 text-[11px]"
+                className="mt-2 flex items-center justify-between rounded-[10px] border border-linie bg-flaeche px-2.5 py-1.5 text-[11px]"
               >
                 <span className="truncate">
                   <strong className="font-medium text-kreide">

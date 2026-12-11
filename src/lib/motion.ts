@@ -13,7 +13,7 @@ export const STEMPEL = {
   mass: 0.8,
 } as const
 
-/** Crisp tactile spring for checking off a habit card. */
+/** knackige feder fuer das abhaken einer karte */
 export const ABHAKEN = {
   type: 'spring',
   stiffness: 500,
@@ -21,7 +21,7 @@ export const ABHAKEN = {
   mass: 0.72,
 } as const
 
-/** Smooth spring for segmented pill indicators and expanding trays. */
+/** weiche feder fuer gleitende indikatoren (tabs, personenwahl) */
 export const FEDER_SANFT = {
   type: 'spring',
   stiffness: 440,

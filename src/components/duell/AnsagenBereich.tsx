@@ -288,7 +288,7 @@ export const AnsagenBereich = memo(function AnsagenBereich({
               <span className="text-[15px] font-semibold text-kreide">{er.name} herausfordern</span>
               <span
                 aria-hidden="true"
-                className="flex size-7 items-center justify-center rounded-[9px] text-[16px] font-bold leading-none"
+                className="flex size-7 items-center justify-center rounded-[10px] text-[16px] font-bold leading-none"
                 style={{
                   background: `color-mix(in srgb, ${ich.farbe} 18%, var(--grund))`,
                   color: ich.farbe,
@@ -372,6 +372,10 @@ export const AnsagenBereich = memo(function AnsagenBereich({
   )
 })
 
+/**
+ * der leere zustand lädt ein: was eine ansage ist, in einem satz, und eine
+ * leere bahn in der farbe des anderen, die darauf wartet, gefüllt zu werden.
+ */
 function Leer({ me, kannAnsagen }: { me: UserId; kannAnsagen: boolean }) {
   const er = other(me)
   return (

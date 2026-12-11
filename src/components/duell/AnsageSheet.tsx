@@ -212,7 +212,7 @@ export function AnsageSheet({ offen, me, kandidaten, start, onSageAn, onSchliess
                             aria-pressed={gewaehlt}
                             disabled={z === null || sendet}
                             onClick={() => setStufe(s)}
-                            className="flex min-h-16 flex-col items-start justify-center rounded-[2px] border px-2.5 text-left transition-colors disabled:opacity-35"
+                            className="flex min-h-16 flex-col items-start justify-center rounded-[10px] border px-2.5 text-left transition-colors disabled:opacity-35"
                             style={{
                               borderColor: gewaehlt ? ich.farbe : 'var(--linie-hell)',
                               background: gewaehlt ? 'var(--flaeche)' : 'transparent',
@@ -254,7 +254,7 @@ export function AnsageSheet({ offen, me, kandidaten, start, onSageAn, onSchliess
             type="button"
             onClick={() => void bestaetigen()}
             disabled={ziel === null || !stufe || sendet}
-            className="mt-1 min-h-14 w-full shrink-0 rounded-[2px] bg-kreide text-[15px] font-bold text-grund transition-opacity disabled:opacity-30"
+            className="mt-1 min-h-14 w-full shrink-0 rounded-[10px] bg-kreide text-[15px] font-bold text-grund transition-opacity disabled:opacity-30"
           >
             {sendet && !siegel
               ? 'wird angesagt …'
@@ -274,7 +274,7 @@ export function AnsageSheet({ offen, me, kandidaten, start, onSageAn, onSchliess
                 transition={{ duration: 0.12 }}
               >
                 <motion.div
-                  className="flex flex-col items-center gap-1 rounded-[2px] border-[3px] px-6 py-4"
+                  className="flex flex-col items-center gap-1 rounded-[10px] border-[3px] px-6 py-4"
                   style={{ borderColor: ich.farbe, color: ich.farbe }}
                   initial={reduced ? false : { scale: 1.8, rotate: -14, opacity: 0 }}
                   animate={{ scale: 1, rotate: -6, opacity: 1 }}

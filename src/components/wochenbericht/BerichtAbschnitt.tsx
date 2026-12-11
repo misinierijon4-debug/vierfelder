@@ -51,7 +51,7 @@ export function BerichtLegende() {
     <div className="mt-2 flex items-center gap-4" aria-hidden="true">
       {USERS.map((person) => (
         <span key={person.id} className="flex items-center gap-1.5 text-[10px] text-kreide-52">
-          <span className="size-2 rounded-[1px]" style={{ backgroundColor: person.farbe }} />
+          <span className="size-2 rounded-full" style={{ backgroundColor: person.farbe }} />
           {person.name}
         </span>
       ))}

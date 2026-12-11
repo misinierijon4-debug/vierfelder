@@ -19,8 +19,9 @@ type Props = {
 }
 
 /**
- * Displays active incoming challenges directly in the tracker tab so the player
- * sees them where they log progress.
+ * eine laufende ansage an dich steht im tracker, genau dort, wo man sie
+ * einlöst. darf man noch reagieren, steht das dabei. nichts, wenn keine
+ * läuft — der platz gehört sonst dem eintragen.
  */
 export const AnsageHinweis = memo(function AnsageHinweis({ zustand, me, heute, ansagen, onZumDuell }: Props) {
   const offen = useMemo(() => {

@@ -153,9 +153,13 @@ export const Bereichszeile = memo(function Bereichszeile({
       ? 'undo'
       : 'nichts'
 
+  // die leiste unter der karte erscheint erst, wenn sie etwas zu tun hat:
+  // schritte, rücknahme oder messung. eine offene karte bleibt eine zeile.
   const zeigeLeiste = gesetzt || zeigeUndo || messungVorhanden
   const kopfInhalt = (
     <>
+      {/* zeichen und wort werden zusammen hell: das zeichen gehört zum wort
+          und leuchtet in der eigenen farbe, sobald heute eingetragen ist */}
       <span aria-hidden="true" className="feld-badge" data-aktiv={gesetzt}>
         <Feldsymbol feld={area.id} size={20} />
       </span>
@@ -179,7 +183,7 @@ export const Bereichszeile = memo(function Bereichszeile({
             </span>
           </span>
         ) : !gesetzt ? (
-          <span className="mt-0.5 block text-[11px] text-kreide-38">
+          <span className="mt-0.5 block text-[11px] text-kreide-52">
             heute offen
           </span>
         ) : null}
@@ -268,7 +272,7 @@ export const Bereichszeile = memo(function Bereichszeile({
           </span>
         )}
 
-        {/* Secondary control tray only renders when active, avoiding hollow empty rows. */}
+        {/* zweite zeile: immer 44px touchhöhe, egal was drinsteht */}
         <AnimatePresence initial={false}>
           {zeigeLeiste && (
             <motion.div
@@ -297,6 +301,10 @@ export const Bereichszeile = memo(function Bereichszeile({
                         <Minus size={12} weight="bold" aria-hidden="true" />
                       </Schritt>
 
+                      {/* der tageswert steht zwischen den knöpfen, die ihn ändern:
+                          ein schritt ohne sichtbare folge ist kein schritt. die
+                          breite ist fest, damit das plus nicht unter dem daumen
+                          wegwandert, wenn aus 45 die 120 wird. */}
                       <span
                         className="flex w-[64px] items-baseline justify-center gap-1 leading-none"
                         aria-hidden
@@ -328,6 +336,10 @@ export const Bereichszeile = memo(function Bereichszeile({
                         <Plus size={12} weight="bold" aria-hidden="true" />
                       </Schritt>
 
+                      {/* die zahl ist die summe des tages, die schritte gelten der
+                          neuesten einheit — ab der zweiten sagt das der zähler.
+                          der platz bleibt leer stehen, damit der knopf daneben
+                          liegen bleibt, wo er war. */}
                       <span className="w-5 text-center text-[12px] leading-none text-kreide-60">
                         <AnimatePresence mode="wait" initial={false}>
                           {anzahl > 1 && (
@@ -345,6 +357,7 @@ export const Bereichszeile = memo(function Bereichszeile({
                         </AnimatePresence>
                       </span>
 
+                      {/* eine zweite runde ersetzt die erste nicht, sie kommt dazu */}
                       {mehrfachMoeglich && !hatMessung && (
                         <button
                           type="button"
@@ -411,6 +424,10 @@ export const Bereichszeile = memo(function Bereichszeile({
                       <span>rückgängig</span>
                     </button>
                   ) : messungVorhanden ? (
+                    /* beim lesen steht links weiter der seitenzähler zwischen den
+                       schritten und hier die gemessene zeit: die seiten sind der
+                       wert des bereichs, die minuten der beleg. eine gemessene
+                       sitzung sperrt die schritte, aber nicht den nachtrag. */
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-[260px]:flex-nowrap">
                       <span className="flex items-baseline gap-1.5">
                         <Zahl

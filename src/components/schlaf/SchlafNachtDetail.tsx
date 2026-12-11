@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { USERS, user as userDef } from '../../lib/types'
 import type { Schlafnacht, UserId } from '../../lib/types'
 import { addDays, fromKey, langesDatum } from '../../lib/dates'
-import { STEMPEL } from '../../lib/motion'
+import { FEDER_SANFT } from '../../lib/motion'
 import { abendDatum, analysiereSchlafnacht, formatDauer } from '../../lib/schlafPhasen'
 import { medianAbweichung, scoreKomponentenZeilen } from '../../lib/schlafPhasen'
 import { phasenLadeKey, phasenLadezustand } from '../../lib/schlafLaden'
@@ -88,7 +88,7 @@ export function SchlafNachtDetail({
           {datumLabel}
         </h2>
 
-        <div className="mt-3 grid grid-cols-2 gap-1 rounded-[12px] border border-linie bg-flaeche p-1" role="group" aria-label="person auswählen">
+        <div className="mt-3 grid grid-cols-2 gap-1 rounded-[10px] border border-linie bg-flaeche p-1" role="group" aria-label="person auswählen">
           {USERS.map((user) => {
             const istAktiv = ansichtUser === user.id
             return (
@@ -97,16 +97,18 @@ export function SchlafNachtDetail({
                 type="button"
                 aria-pressed={istAktiv}
                 onClick={() => onAnsichtUserWaehlen(user.id)}
-                className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-[9px] text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-none ${
+                className={`relative flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-none ${
                   istAktiv ? 'text-kreide' : 'text-kreide-52 hover:text-kreide'
                 }`}
               >
+                {/* derselbe wandernde indikator wie in der tab-leiste: die
+                    umschaltung ist dieselbe handlung, also sieht sie gleich aus */}
                 {istAktiv && (
                   <motion.span
                     layoutId="aktivePersonIndikator"
-                    transition={STEMPEL}
+                    transition={FEDER_SANFT}
                     aria-hidden
-                    className="absolute inset-0 rounded-[9px] bg-flaeche-hoch shadow-[0_2px_8px_-3px_rgba(0,0,0,0.5)]"
+                    className="absolute inset-0 rounded-[10px] bg-flaeche-hoch shadow-[0_2px_8px_-3px_rgba(0,0,0,0.5)]"
                     style={{ border: '1px solid var(--linie-hell)' }}
                   />
                 )}
@@ -124,7 +126,7 @@ export function SchlafNachtDetail({
             key={`${ansichtUser}-nicht-verbunden`}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-3 rounded-[16px] border border-dashed border-linie bg-flaeche/50 px-4 py-6 text-center"
+            className="mt-3 rounded-[14px] border border-dashed border-linie bg-flaeche/50 px-4 py-6 text-center"
           >
             <p className="text-pretty text-[13px] font-medium text-kreide">
               {person.name} ist noch nicht mit Schlaf verbunden
@@ -170,7 +172,8 @@ export function SchlafNachtDetail({
                 </div>
               </div>
 
-              {/* Allow sub-notes like median deviation to wrap cleanly instead of clipping mid-word. */}
+              {/* nebenzeilen wie die abweichung vom median duerfen umbrechen,
+                  statt mitten im wort abgeschnitten zu werden */}
               <dl className="grid grid-cols-3 divide-x divide-linie border-t border-linie">
                 <div className="min-w-0 px-3 py-3">
                   <dt className="text-[11px] text-kreide-52">eingeschlafen</dt>
@@ -214,7 +217,8 @@ export function SchlafNachtDetail({
                 </div>
               </dl>
 
-              {/* Responsive subscore grid prevents label truncation on 390px viewports. */}
+              {/* das raster der teilwerte waechst mit der breite, damit auf
+                  390px kein label abgeschnitten wird */}
               {scoreZeilen.length > 0 && (
                 <div className="grid grid-cols-2 gap-2 border-t border-linie bg-grund/30 p-3 min-[340px]:grid-cols-3 sm:grid-cols-5">
                   {scoreZeilen.map((zeile) => (
@@ -245,7 +249,7 @@ export function SchlafNachtDetail({
             key="keine-daten"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-3 rounded-[16px] border border-dashed border-linie bg-flaeche/50 px-4 py-6 text-center"
+            className="mt-3 rounded-[14px] border border-dashed border-linie bg-flaeche/50 px-4 py-6 text-center"
           >
             <p className="text-pretty text-[13px] font-medium text-kreide">keine Health-Daten für {person.name}</p>
             <p className="mt-1 text-pretty text-[11px] text-kreide-52">für diese Nacht wurde noch kein Schlaf importiert</p>

@@ -428,6 +428,11 @@ function Tracker({
           : null
     : null
 
+  // auf breiten bildschirmen hat der tracker zwei spalten, die anderen tabs
+  // eine. kopf und fusszeile nehmen die breite des sichtbaren tabs an, damit
+  // alles an derselben kante beginnt.
+  const spaltenbreite = aktiverTab === 'tracker' ? '' : 'lg:max-w-[580px]'
+
   return (
     <div
       className="app-shell min-h-[100dvh]"
@@ -439,7 +444,7 @@ function Tracker({
       }
     >
       <main className="app-frame mx-auto w-full max-w-[440px] sm:max-w-[480px] lg:max-w-[880px]">
-        <div className="mx-auto w-full lg:max-w-[540px]">
+        <div className={`mx-auto w-full ${spaltenbreite}`}>
           <Kopf
             heute={heute}
             woche={woche}
@@ -459,6 +464,8 @@ function Tracker({
             </Suspense>
           )}
 
+          {/* der offlinemodus sagt oben, was man sieht, und bietet den weg
+              zurueck an. sichtbar ist er nur, solange er gilt. */}
           {offlineStand && (
             <div
               role="status"
@@ -481,10 +488,11 @@ function Tracker({
             </div>
           )}
 
-          {/* Primary tab navigation */}
+          {/* Tab-Navigation */}
           <TabLeiste aktiverTab={aktiverTab} onTabWechsel={setAktiverTab} hinweise={tabHinweise} />
 
-          {/* Status and error feedback slot */}
+          {/* mindestens eine zeile freihalten; lange statusmeldungen duerfen bei
+              grosser schrift umbrechen, statt abgeschnitten zu werden. */}
           <div className="flex min-h-5 items-start">
             <AnimatePresence mode="wait" initial={false}>
               {fehler ? (
@@ -540,7 +548,8 @@ function Tracker({
           )}
         </div>
 
-        {/* Keep tab panels inert until initial load completes. */}
+        {/* Tab-Inhalte bleiben bis zum vollstaendigen Erstladen inert. So kann
+            kein leerer Zwischenstand als echte Mutation gespeichert werden. */}
         <div
           id={HAUPTBEREICH_PANEL_ID}
           role="tabpanel"
@@ -549,9 +558,14 @@ function Tracker({
           inert={!bereit}
           aria-busy={!bereit}
         >
+          {/* alle vier tabs bleiben im baum. ein verborgener tab ist schon
+              fertig gerendert, wenn man zu ihm wechselt, und behaelt seinen
+              zustand; react rechnet ihn mit niedrigster prioritaet nach, er
+              haelt also keinen tap im sichtbaren tab auf. */}
           <Activity mode={aktiverTab === 'tracker' ? 'visible' : 'hidden'}>
             <div className="tab-eingang lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-start lg:gap-6">
-              {/* Left column: daily prompts, habit cards, and today's weight entry. */}
+              {/* linke spalte: was heute einzutragen ist — ansage, die vier
+                  felder und das gewicht. auf dem telefon steht sie oben. */}
               <div className="min-w-0">
                 <AnsageHinweis zustand={zustand} me={me} heute={heute} ansagen={ansagen} onZumDuell={zumDuell} />
                 <RivalitaetsTicker zustand={zustand} woche={woche} me={me} kompakt={true} druck={match.druck} />
@@ -561,6 +575,8 @@ function Tracker({
                   className="mt-2 space-y-2.5"
                 >
                   {AREAS.map((area, i) => {
+                    // die schritte gelten der neuesten einheit, die zahl zwischen
+                    // ihnen dem ganzen tag
                     const letzte = letzteEinheit(zustand, me, area.id, heuteKey)
                     const handler = zeilenHandler[area.id]
                     return (
@@ -579,6 +595,8 @@ function Tracker({
                         mehrfachMoeglich={!altbestand}
                         quelle={quelle(zustand, me, area.id, heuteKey)}
                         einheitVon={letzte?.von ?? null}
+                        // bei zwei sitzungen an einem tag steht dort die summe,
+                        // nicht die längere von beiden
                         messungMinuten={messungsMinuten(zustand, me, area.id, heuteKey)}
                         laufstatus={messungsLaufstatus(zustand, me, area.id)}
                         farbe={ich.farbe}
@@ -594,6 +612,9 @@ function Tracker({
                   })}
                 </section>
 
+                {/* gewicht ist eine messung statt eines ticks, wird aber wie
+                    die felder heute eingetragen und steht deshalb bei ihnen;
+                    sein verlauf steht rechts beim raster */}
                 <Gewichtszeile
                   kg={gewichtAn(zustand.gewichte, me, heuteKey)}
                   letzte={letztesGewichtIch}
@@ -607,8 +628,11 @@ function Tracker({
                 />
               </div>
 
-              {/* Right column: shared weekly matrix and weight trend chart. */}
+              {/* rechte spalte: der verlauf — geteiltes wochenraster,
+                  gewichtsverlauf, essen. auf dem telefon darunter. */}
               <div ref={rasterRef} className="min-w-0">
+                {/* der weg in die vergangenheit sitzt über dem raster, weil das
+                    raster die woche ist, die er verschiebt */}
                 <div className="mt-5 flex items-center justify-between gap-2 lg:mt-0">
                   <span className="text-[12px] font-medium text-kreide-52">
                     verlauf &amp; wochenvergleich
@@ -713,12 +737,12 @@ function Tracker({
             </div>
           </Activity>
 
-          <div className="mx-auto w-full lg:max-w-[580px]">
+          <div className={`mx-auto w-full ${spaltenbreite}`}>
             {bereit && <Benachrichtigungen />}
           </div>
         </div>
 
-        <div className="mx-auto w-full lg:max-w-[580px]">
+        <div className={`mx-auto w-full ${spaltenbreite}`}>
           <Fusszeile art={backend.art} me={me} onWechsel={onWechsel} />
         </div>
       </main>
@@ -969,13 +993,17 @@ export function Fusszeile({
 }
 
 /**
- * Build timestamp in the footer helps verify which PWA revision is active on mobile.
+ * wann diese fassung gebaut wurde. beantwortet die eine frage, die man einer
+ * app auf einem fremden telefon sonst nicht stellen kann: laeuft dort das,
+ * worueber wir gerade reden? ein homescreen-pwa haelt seinen service worker
+ * hartnaeckig, und ohne diese zeile sieht eine alte fassung genauso aus wie
+ * ein fehler in der neuen.
  */
 function Bauzeit() {
   const stand = bauKurz(__BAUZEIT__)
   if (!stand) return null
   return (
-    <span className="ml-auto text-[11px] text-kreide-38" title="stand dieser fassung">
+    <span className="ml-auto text-[11px] text-kreide-52" title="stand dieser fassung">
       {stand}
     </span>
   )

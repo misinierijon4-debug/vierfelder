@@ -141,7 +141,7 @@ export function Klausuren({ stand, me, heute, onFachOeffnen }: Props) {
                   type="button"
                   onClick={() => onFachOeffnen(zeile.fach.id)}
                   aria-label={`${fachLabel(zeile)}, geschrieben ${datumKurz(zeile.klausur.datum)}: note eintragen`}
-                  className="grid min-h-11 w-full grid-cols-[64px_minmax(0,1fr)_auto_14px] items-center gap-2 rounded-[8px] px-1 text-left text-[12px] transition-colors hover:bg-flaeche-hoch active:translate-y-px"
+                  className="grid min-h-11 w-full grid-cols-[64px_minmax(0,1fr)_auto_14px] items-center gap-2 rounded-[10px] px-1 text-left text-[12px] transition-colors hover:bg-flaeche-hoch active:translate-y-px"
                 >
                   <span className="tnum text-[11px] text-kreide-60">{datumKurz(zeile.klausur.datum)}</span>
                   <span className="truncate font-medium lowercase text-kreide">{fachLabel(zeile)}</span>

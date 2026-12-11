@@ -56,6 +56,7 @@ export const Raster = memo(function Raster({
       className="karte mt-3 p-4"
     >
       <div className="mb-3.5 flex items-center justify-between gap-2">
+        {/* der leere zustand steht in derselben zeile wie das label, sonst springt das raster */}
         <span className="text-[13px] font-semibold text-kreide">{titel}</span>
         <div className="flex items-center gap-3">
           {USERS.map((u) => (
@@ -314,6 +315,8 @@ function Zelle({
                 ? { ...STEMPEL, delay: verzoegerung }
                 : { duration: reduced ? 0 : 0.12 }
             }
+            // ein getippter tick bleibt ein rand mit blasser fläche: er zählt
+            // genauso, sieht aber nicht aus wie eine messung.
             style={{
               background: halb ? `color-mix(in srgb, ${farbe} 30%, var(--grund))` : farbe,
             }}
@@ -326,7 +329,8 @@ function Zelle({
         )}
       </AnimatePresence>
 
-      {/* Show session count in the corner when logged more than once in a day. */}
+      {/* zwei einheiten sind ein haken und trotzdem mehr als einer. die ziffer
+          sagt es, ohne die zelle zu einer zweiten größe zu machen. */}
       {anzahl > 1 && (
         <span
           aria-hidden
@@ -337,7 +341,8 @@ function Zelle({
         </span>
       )}
 
-      {/* Show total daily minutes top-left for multi-session minute areas. */}
+      {/* bei mehreren einheiten in einem minuten-bereich steht oben links die
+          tages-summe, unten rechts bleibt der zähler */}
       {anzahl > 1 && minuten !== undefined && minuten > 0 && (
         <span
           aria-hidden
@@ -348,7 +353,7 @@ function Zelle({
         </span>
       )}
 
-      {/* Subtle light sweep across the partner's row on live realtime entry. */}
+      {/* der eintrag des anderen läuft als licht über seine zeile */}
       {sweep !== null && !reduced && (
         <motion.span
           key={`sweep-${sweep}`}
@@ -364,6 +369,7 @@ function Zelle({
 
   const rand = gefuellt ? (halb ? farbe : 'transparent') : zukunft ? 'var(--linie-zukunft)' : leer
 
+  // die zukunft ist nichts zum nachschlagen und bleibt stumm
   if (zukunft) {
     return (
       <span
@@ -385,6 +391,14 @@ function Zelle({
         gefuellt ? (anzahl > 1 ? `, ${anzahl} einheiten` : ', erledigt') : ', offen'
       }${gefuellt ? `, ${herkunft === 'gemischt' ? 'gemessen und getippt' : herkunft}, ${wertBeschreibung}` : ''}, tagesansicht öffnen`}
       onClick={onOeffne}
+      /*
+       * 24px bleiben 24px: der treffbereich wächst über das pseudoelement, das
+       * raster behält seine geometrie. er wächst aber höchstens bis zur mitte
+       * der lücke zum nachbarn — zwischen den beiden personen eines bereichs
+       * sind das nur 5px, und ein beidseitiges plus von 9px hat dort die
+       * unteren pixel der oberen zelle verschluckt: ein tipp auf erijons
+       * feld öffnete korays tag. seitlich sind es 5px lücke, also 2px je seite.
+       */
       className={
         lage === 'oben'
           ? "relative z-10 block h-[24px] rounded-[6px] border transition-[border-color,filter] duration-150 hover:brightness-115 after:absolute after:-inset-x-[2px] after:-top-[9px] after:-bottom-[2px] after:content-['']"

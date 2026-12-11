@@ -254,7 +254,7 @@ function Inhalt({
               return neu === 'blockiert' ? 'die erlaubnis wurde abgelehnt.' : null
             })
           }
-          className="flex min-h-11 items-center gap-2 rounded-[2px] border border-linie bg-flaeche px-3 text-[12px] font-semibold text-kreide transition-colors duration-150 hover:border-linie-hell disabled:opacity-50"
+          className="flex min-h-11 items-center gap-2 rounded-[10px] border border-linie bg-flaeche px-3 text-[12px] font-semibold text-kreide transition-colors duration-150 hover:border-linie-hell disabled:opacity-50"
         >
           <BellRinging size={16} weight="bold" aria-hidden="true" />
           einschalten
@@ -330,7 +330,7 @@ function Inhalt({
                   disabled={!gewichtAktiv || zeitLaeuft}
                   onChange={(ereignis) => onZeit(ereignis.target.value)}
                   aria-label="uhrzeit der gewichtserinnerung"
-                  className="rounded-[2px] border border-linie bg-flaeche px-2 py-0.5 text-[12px] font-semibold text-kreide disabled:opacity-50"
+                  className="rounded-[10px] border border-linie bg-flaeche px-2 py-0.5 text-[12px] font-semibold text-kreide disabled:opacity-50"
                 />
               </label>
               <span className="block text-[11px] text-kreide-52">
