@@ -659,6 +659,42 @@ Einstellungen → Connectors als eigener Connector, OAuth leer.
 Geheimnis tauschen: neuen Wert unter Edge Functions → Secrets setzen, dann die
 URL des Connectors in claude.ai anpassen. Kein neuer Deploy nötig.
 
+## Edge Function `mahlzeit-mcp`: Duell-Tracker im Connector (14.12.2026)
+
+Derselbe Connector hat drei Werkzeuge mehr (#111, `f02e586`; #112, `891ae6a`):
+`duell_stand` (liest), `einheit_eintragen` (schreibt eine getippte Einheit für
+Erijon, nur heute) und `einheit_zuruecknehmen` (löscht nur Erijons neueste
+Einheit ohne Wert). Name, Adresse, Geheimnis und die drei Essen-Werkzeuge
+bleiben, wie sie waren. Keine Migration. Die Punkte kommen aus `wochenstand`
+(`_shared/wochenstand.ts`), das auch die ENI-Lage nutzt; die Function `eni`
+wurde dafür nicht neu ausgerollt.
+
+- #111 gemergt (`f02e586`), Pages-Lauf `49378066280` grün. Edge Function
+  `mahlzeit-mcp` Version 6, eine Zeile aus `f02e586`
+  (`ezbr_sha256: 321841ec…b547`).
+- Danach in Produktion festgestellt: `public.gewicht` hat dort keine Spalte
+  `quelle` (nur `user_id, tag, kg, erstellt`). Version 6 hätte `duell_stand`
+  deshalb immer als Fehler beantwortet. #112: `ladeGewicht` in
+  `_shared/trackerMcp.ts` fragt bei `42703`/`PGRST204` wie die App noch einmal
+  ohne die Spalte, das Gewicht gilt dann als getippt.
+- #112 gemergt (`891ae6a`), Pages-Lauf `49384165640` grün (bauen,
+  veröffentlichen).
+- Edge Function `mahlzeit-mcp` **Version 7**, eine Zeile aus **`891ae6a`**
+  (`verify_jwt: false`, `status: ACTIVE`, `ezbr_sha256: 1bc4cb64…d91`).
+- Live: Version 7 bootet, `POST` → `200`; `mahlzeiten_anzeigen` über den
+  Connector antwortet wie vorher, Pfad und Geheimnis sind also unverändert.
+- **Nicht live geprüft:** `tools/list` und `duell_stand` gegen die ausgerollte
+  Function. Der Sitzung fehlte das Geheimnis, und ihre Werkzeugliste des
+  Connectors stammte vom Sitzungsbeginn (nur die drei Essen-Werkzeuge).
+  Ersatzweise `duellStand` aus `891ae6a` lokal in Deno mit den
+  Produktionszeilen dieser Woche gerechnet (Gewicht ohne `quelle`): Stand 1:1,
+  je ein Feldpunkt (Erijon gym gemessen, Koray boxen getippt), keine
+  Ansagepunkte.
+
+In claude.ai einen neuen Chat öffnen, damit die Werkzeugliste neu geladen wird;
+fehlen die drei neuen Werkzeuge dann noch, den Connector unter Einstellungen →
+Connectors trennen und neu verbinden.
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien
