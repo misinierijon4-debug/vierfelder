@@ -17,7 +17,17 @@ const BASIS = 'http://localhost:9999/mahlzeit-mcp'
 
 type Zeile = Record<string, unknown>
 /** die tabellen des duell-trackers, so wie supabase sie liefert */
-type Tracker = { einheiten?: Zeile[]; aufenthalte?: Zeile[]; gewicht?: Zeile[]; ansagen?: Zeile[]; lesefehler?: boolean }
+type Tracker = {
+  einheiten?: Zeile[]
+  aufenthalte?: Zeile[]
+  gewicht?: Zeile[]
+  ansagen?: Zeile[]
+  lesefehler?: boolean
+  /** wie heute in produktion: `gewicht.quelle` ist noch nicht ausgerollt */
+  ohneGewichtQuelle?: boolean
+  /** jeder andere fehler beim gewicht */
+  gewichtKaputt?: boolean
+}
 
 function aufbau(o: { env?: Record<string, string | undefined>; zeilen?: MahlzeitZeile[]; geloescht?: boolean; speichernFehler?: boolean; tracker?: Tracker } = {}) {
   const env: Record<string, string | undefined> = {
@@ -53,7 +63,14 @@ function aufbau(o: { env?: Record<string, string | undefined>; zeilen?: Mahlzeit
     data: t.aufenthalte.filter((a) => Date.parse(String(a.ankunft)) >= Date.parse(ab) && Date.parse(String(a.ankunft)) < Date.parse(vor)),
     error: null,
   }))
-  const ladeGewicht = vi.fn(async (von: string, bis: string) => ({ data: t.gewicht.filter((g) => zwischen(g.tag, von, bis)), error: null }))
+  const ladeGewicht = vi.fn(async (von: string, bis: string, mitQuelle: boolean) => {
+    if (o.tracker?.gewichtKaputt) return { data: null, error: { code: '500', message: 'kaputt' } }
+    if (mitQuelle && o.tracker?.ohneGewichtQuelle) {
+      return { data: null, error: { code: '42703', message: 'column gewicht.quelle does not exist' } }
+    }
+    const zeilen = t.gewicht.filter((g) => zwischen(g.tag, von, bis))
+    return { data: mitQuelle ? zeilen : zeilen.map(({ quelle: _quelle, ...rest }) => rest), error: null }
+  })
   const ladeAnsagen = vi.fn(async (von: string, bis: string) => ({ data: t.ansagen.filter((a) => zwischen(a.bis, von, bis)), error: null }))
   const legeEinheitAn = vi.fn(async (zeile: { id: string; user_id: string; bereich: string; tag: string; wert: null; erfasst: string }) => {
     if (!t.einheiten.some((e) => e.id === zeile.id)) {
@@ -498,6 +515,21 @@ describe('mahlzeit-mcp: duell-tracker', () => {
     expect(s.heuteFelder.koray.gewicht).toBe('gemessen')
     // das gewicht wird nie ueber den tracker eingetragen oder zurueckgenommen
     expect(Object.keys(s.ruecknehmbar)).toEqual(['lernen', 'gym', 'boxen', 'lesen'])
+  })
+
+  it('laeuft auch ohne die spalte gewicht.quelle und nennt das gewicht dann getippt', async () => {
+    const { deps } = aufbau({ tracker: { ...woche(), ohneGewichtQuelle: true } })
+    deps.jetzt = () => DONNERSTAG
+    const s = await stand(await behandleMahlzeitMcp(rufe('duell_stand', {}), deps))
+    expect(s.feldpunkte).toEqual({ erijon: 7, koray: 5 })
+    expect(s.raster.erijon.gewicht).toEqual([true, false, false, true, false, false, false])
+    expect(s.heuteFelder.erijon.gewicht).toBe('getippt')
+
+    // ein anderer lesefehler bleibt ein fehler und wird nicht verschluckt
+    const kaputt = aufbau({ tracker: { ...woche(), gewichtKaputt: true } })
+    kaputt.deps.jetzt = () => DONNERSTAG
+    const r = await tracker(await behandleMahlzeitMcp(rufe('duell_stand', {}), kaputt.deps))
+    expect(r.isError).toBe(true)
   })
 
   it('wechselt die woche erst um mitternacht von sonntag auf montag', async () => {

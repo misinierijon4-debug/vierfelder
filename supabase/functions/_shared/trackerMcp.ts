@@ -36,8 +36,11 @@ export type TrackerMcpDatenbank = {
   ladeEinheiten(von: string, bis: string): Lesen
   /** aufenthalte mit `ankunft` ab `abIso` und vor `vorIso` */
   ladeAufenthalte(abIso: string, vorIso: string): Lesen
-  /** gewicht mit `tag` von bis bis, samt `quelle` */
-  ladeGewicht(von: string, bis: string): Lesen
+  /**
+   * gewicht mit `tag` von bis bis; mit `mitQuelle` samt spalte `quelle`.
+   * die spalte wird getrennt ausgerollt und fehlt in produktion noch.
+   */
+  ladeGewicht(von: string, bis: string, mitQuelle: boolean): Lesen
   /** ansagen, deren letzter tag `bis` zwischen von und bis liegt */
   ladeAnsagen(von: string, bis: string): Lesen
   /**
@@ -256,6 +259,20 @@ function verschiebe(tag: string, tage: number): string {
   return datum.toISOString().slice(0, 10)
 }
 
+/** fehlende spalte, von postgres oder aus dem schema-cache von postgrest */
+const FEHLENDE_SPALTE = new Set(['42703', 'PGRST204'])
+
+/**
+ * `gewicht.quelle` wird getrennt ausgerollt, wie die App es in supabase.ts
+ * behandelt: fehlt die Spalte, gilt jede Zahl als getippt, statt dass der
+ * ganze Stand scheitert. Kommt die Spalte, wird sie ohne Deploy gelesen.
+ */
+async function ladeGewicht(db: TrackerMcpDatenbank, von: string, bis: string) {
+  const mit = await db.ladeGewicht(von, bis, true)
+  if (mit.error && FEHLENDE_SPALTE.has(String(mit.error.code ?? ''))) return db.ladeGewicht(von, bis, false)
+  return mit
+}
+
 /**
  * Die drei Tabellen der Tafel fuer lokale Tage von bis bis. Aufenthalte mit
  * einem Tag Puffer in UTC: ein berliner Tag beginnt am Vorabend um 22 oder
@@ -265,7 +282,7 @@ async function ladeZeitraum(db: TrackerMcpDatenbank, von: string, bis: string) {
   const [einheiten, aufenthalte, gewicht] = await Promise.all([
     db.ladeEinheiten(von, bis),
     db.ladeAufenthalte(`${verschiebe(von, -1)}T00:00:00Z`, `${verschiebe(bis, 1)}T00:00:00Z`),
-    db.ladeGewicht(von, bis),
+    ladeGewicht(db, von, bis),
   ])
   if (einheiten.error || aufenthalte.error || gewicht.error || !einheiten.data || !aufenthalte.data || !gewicht.data) return null
   return { einheiten: einheiten.data, aufenthalte: aufenthalte.data, gewicht: gewicht.data }

@@ -70,8 +70,12 @@ function erstelleDatenbank(url: string, serviceKey: string): MahlzeitMcpDatenban
         .lt('ankunft', vorIso)
       return { data: (data as Record<string, unknown>[] | null) ?? null, error }
     },
-    async ladeGewicht(von, bis) {
-      const { data, error } = await client.from('gewicht').select('user_id,tag,quelle').gte('tag', von).lte('tag', bis)
+    async ladeGewicht(von, bis, mitQuelle) {
+      const { data, error } = await client
+        .from('gewicht')
+        .select(mitQuelle ? 'user_id,tag,quelle' : 'user_id,tag')
+        .gte('tag', von)
+        .lte('tag', bis)
       return { data: (data as Record<string, unknown>[] | null) ?? null, error }
     },
     async ladeAnsagen(von, bis) {
