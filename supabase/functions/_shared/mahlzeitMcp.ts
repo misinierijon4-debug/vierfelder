@@ -9,10 +9,23 @@ import {
   type DbFehler,
   type MahlzeitImportDatenbank,
 } from './mahlzeitImport.ts'
+import {
+  duellStand,
+  einheitEintragen,
+  einheitZuruecknehmen,
+  ladeKonten,
+  TRACKER_ANLEITUNG,
+  TRACKER_WERKZEUGE,
+  type TrackerErgebnis,
+  type TrackerKonten,
+  type TrackerMcpDatenbank,
+} from './trackerMcp.ts'
 
 /**
  * MCP-Server fuer Claude (claude.ai, „Connector“): Claude traegt im Chat
  * Mahlzeiten fuer erijon ein, zeigt einen Tag an und loescht eigene Fehler.
+ * Dazu kommt der Duell-Tracker (`trackerMcp.ts`): Wochenstand lesen und fuer
+ * erijon heute eine getippte Einheit eintragen oder zuruecknehmen.
  *
  * Claude schickt bei einem eigenen Connector keinen eigenen Header mit. Das
  * Geheimnis steckt deshalb im Pfad: `/functions/v1/mahlzeit-mcp/<geheimnis>`.
@@ -43,7 +56,7 @@ export type MahlzeitZeile = {
   erstellt: string
 }
 
-export type MahlzeitMcpDatenbank = MahlzeitImportDatenbank & {
+export type MahlzeitMcpDatenbank = MahlzeitImportDatenbank & TrackerMcpDatenbank & {
   ladeTag(userId: string, tag: string): Promise<{ data: MahlzeitZeile[] | null; error: DbFehler | null }>
   /** loescht nur, was die externe ki selbst eingetragen hat */
   loescheExtern(userId: string, id: string): Promise<{ geloescht: boolean; error: DbFehler | null }>
@@ -58,7 +71,7 @@ export type MahlzeitMcpAbhaengigkeiten = {
 
 type JsonRpcId = string | number | null
 type Nachricht = { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown }
-type Werkzeugergebnis = { content: { type: 'text'; text: string }[]; isError?: boolean }
+type Werkzeugergebnis = { content: { type: 'text'; text: string }[]; isError?: boolean } | TrackerErgebnis
 
 const JSON_HEADERS = {
   'content-type': 'application/json; charset=utf-8',
@@ -72,6 +85,7 @@ const ANLEITUNG = [
   'Wenn Erijon erzählt oder per Foto zeigt, was er gegessen hat: schätze Kalorien und Protein selbst und trage die Mahlzeit mit mahlzeit_eintragen ein, eine Zeile je Mahlzeit.',
   'Nenne danach kurz die Schätzung und die Tagessumme. Für Fragen wie „wie viel hab ich heute gegessen?“ nimm mahlzeiten_anzeigen.',
   'Hast du dich vertan, lösche deinen Eintrag mit mahlzeit_loeschen und trage neu ein.',
+  TRACKER_ANLEITUNG,
 ].join(' ')
 
 const TAG_SCHEMA = {
@@ -123,6 +137,7 @@ export const WERKZEUGE = [
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
+  ...TRACKER_WERKZEUGE,
 ] as const
 
 function antwort(status: number, body: unknown, extra: Record<string, string> = {}): Response {
@@ -172,9 +187,10 @@ function summeText(zeilen: readonly MahlzeitZeile[]): string {
 class Zugang {
   private db: MahlzeitMcpDatenbank | null = null
   private person: string | null = null
+  private konten: TrackerKonten | null = null
   constructor(private readonly abh: MahlzeitMcpAbhaengigkeiten) {}
 
-  async verbinde(): Promise<{ db: MahlzeitMcpDatenbank; userId: string } | { fehler: string }> {
+  private oeffne(): { db: MahlzeitMcpDatenbank } | { fehler: string } {
     if (!this.db) {
       const url = sichereSupabaseUrl(this.abh.umgebung('SUPABASE_URL'))
       const key = this.abh.umgebung('SUPABASE_SERVICE_ROLE_KEY')?.trim() ?? ''
@@ -185,16 +201,33 @@ class Zugang {
         return { fehler: 'server ist nicht vollständig konfiguriert.' }
       }
     }
+    return { db: this.db }
+  }
+
+  async verbinde(): Promise<{ db: MahlzeitMcpDatenbank; userId: string } | { fehler: string }> {
+    const offen = this.oeffne()
+    if ('fehler' in offen) return offen
     if (!this.person) {
       try {
-        const p = await this.db.findePerson(ZIEL_PERSON)
+        const p = await offen.db.findePerson(ZIEL_PERSON)
         if (p.status === 0 || p.error || !p.id) return { fehler: 'zielkonto konnte nicht geladen werden.' }
         this.person = p.id
       } catch {
         return { fehler: 'datenbank ist nicht erreichbar.' }
       }
     }
-    return { db: this.db, userId: this.person }
+    return { db: offen.db, userId: this.person }
+  }
+
+  /** fuer den tracker: beide konten, damit auch koray gelesen werden kann */
+  readonly tracker = async (): Promise<TrackerKonten | { fehler: string }> => {
+    if (this.konten) return this.konten
+    const offen = this.oeffne()
+    if ('fehler' in offen) return offen
+    const konten = await ladeKonten(offen.db)
+    if ('fehler' in konten) return konten
+    this.konten = konten
+    return konten
   }
 }
 
@@ -307,7 +340,7 @@ async function bearbeite(
       return rpcErgebnis(id, {
         protocolVersion,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'zweikampf-essen', title: 'zweikampf: essen', version: '1.0.0' },
+        serverInfo: { name: 'zweikampf-essen', title: 'zweikampf: essen', version: '1.1.0' },
         instructions: ANLEITUNG,
       })
     }
@@ -324,6 +357,11 @@ async function bearbeite(
       if (name === 'mahlzeit_eintragen') return rpcErgebnis(id, await eintragen(args, zugang, abh, jetzt))
       if (name === 'mahlzeiten_anzeigen') return rpcErgebnis(id, await anzeigen(args, zugang, jetzt))
       if (name === 'mahlzeit_loeschen') return rpcErgebnis(id, await loeschen(args, zugang))
+      if (name === 'duell_stand') return rpcErgebnis(id, await duellStand(args, zugang.tracker, jetzt))
+      if (name === 'einheit_eintragen') {
+        return rpcErgebnis(id, await einheitEintragen(args, zugang.tracker, jetzt, abh.neueId ?? (() => crypto.randomUUID())))
+      }
+      if (name === 'einheit_zuruecknehmen') return rpcErgebnis(id, await einheitZuruecknehmen(args, zugang.tracker, jetzt))
       return rpcFehler(id, -32602, `unbekanntes werkzeug: ${String(name)}`)
     }
     default:
