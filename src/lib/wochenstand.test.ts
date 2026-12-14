@@ -181,7 +181,7 @@ function trackerDb(z: ReturnType<typeof zeilen>): TrackerMcpDatenbank {
       data: z.aufenthalte.filter((a) => Date.parse(a.ankunft) >= Date.parse(ab) && Date.parse(a.ankunft) < Date.parse(vor)),
       error: null,
     }),
-    ladeGewicht: async (von, bis) => ({ data: z.gewicht.filter((g) => zwischen(g.tag, von, bis)), error: null }),
+    ladeGewicht: async (von, bis, _mitQuelle) => ({ data: z.gewicht.filter((g) => zwischen(g.tag, von, bis)), error: null }),
     ladeAnsagen: async (von, bis) => ({ data: z.duell_ansagen.filter((a) => zwischen(a.bis, von, bis)), error: null }),
     legeEinheitAn: async () => {
       throw new Error('liest nur')
