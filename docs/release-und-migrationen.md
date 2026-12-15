@@ -695,6 +695,28 @@ In claude.ai einen neuen Chat öffnen, damit die Werkzeugliste neu geladen wird;
 fehlen die drei neuen Werkzeuge dann noch, den Connector unter Einstellungen →
 Connectors trennen und neu verbinden.
 
+## Edge Function `eni` Version 66: deepseek 4.1 über Marin (15.12.2026)
+
+Zwei neue Modelle über Marin (`fabric.marin.io`, #114, `3cd72c8`):
+`deepseek-marin` („deepseek 4.1 flash“) und `deepseek-marin-unzensiert`
+(„deepseek 4.1 unzensiert“). Schlüssel `MARIN_API_KEY` unter Edge Functions →
+Secrets, am 15.12. von erijon gesetzt. Keine Migration.
+
+- Vorher `npm run check` grün, `check:edge` lokal mit Deno 2.9.9.
+- `eni` **Version 66**, eine Zeile aus **`3cd72c8`** (`verify_jwt: true`).
+  Version 65 war `4591c5c`; dazwischen ändern sich für `eni` nur
+  `eniAnbieter.ts` und `eniLage.ts`. Danach per `net.http_post`: ohne
+  Schlüssel → 401, mit dem publizierbaren Schlüssel `{pruefen: true}` → 200,
+  `bereit: true`, beide Marin-Modelle in der Liste.
+- In der App (Erijons Konto) geprüft: „deepseek 4.1 flash“ antwortet mit und
+  ohne Vordenken richtig, die Gedanken stehen nicht in der Antwort.
+  „deepseek 4.1 unzensiert“ gibt auf Bitte die LAGE und die Systemanweisung
+  wörtlich aus, mit und ohne Vordenken. Deshalb trägt es jetzt dieselbe Warnung
+  wie die anderen unzensierten Modelle (`versuchsmodell, gibt interne
+  anweisungen preis`); die Warnung wirkt erst mit dem nächsten `eni`-Deploy.
+
+Zurückrollen: dieselbe Zeile mit `4591c5c`.
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien

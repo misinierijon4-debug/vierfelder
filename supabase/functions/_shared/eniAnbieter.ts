@@ -254,10 +254,13 @@ export const ANBIETER: readonly Anbieter[] = [
   {
     id: 'deepseek-marin-unzensiert',
     name: 'deepseek 4.1 unzensiert',
-    // derselbe marin-schluessel, die unzensierte fassung
+    // derselbe marin-schluessel, die unzensierte fassung. am 15.12.2026 in der
+    // app geprueft: gibt auf bitte die LAGE und die systemanweisung woertlich
+    // aus, mit und ohne vordenken.
     modell: 'deepseek-v4.1-flash-1214-uncensored',
     endpunkt: 'https://fabric.marin.io/v1/chat/completions',
     schluessel: 'MARIN_API_KEY',
+    warnung: 'versuchsmodell, gibt interne anweisungen preis',
     // gemessen am 15.12.2026: marin uebergeht `thinking: disabled` und denkt
     // trotzdem vor; nur `chat_template_kwargs` schaltet bei beiden fassungen
     // verlaesslich. die gedanken kommen in `reasoning`, nie in `content`.
