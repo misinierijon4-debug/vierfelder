@@ -742,6 +742,25 @@ Infron-Bezug. Die Rollenrecherche rechnet jetzt mit `deepseek-marin`
 
 Zurückrollen: `eni` mit `4de369a` (Version 67), `eni-recherche` mit `4f71dad`.
 
+## Edge Function `eni` Version 69: Arbeitsblätter als Aufgabenkarten (15.12.2026)
+
+Neuer Prompt-Block `SCHULE` (#119, `6abab2b`): Bei Schulaufgaben schreibt ENI
+je Teilaufgabe eine Karte (`:::aufgabe 1a …`) mit Kästen und Ergebnis, die
+Oberfläche zeichnet sie (`src/lib/eniSchule.ts`, `EniSchule.tsx`). Keine
+Migration.
+
+- #119 gemergt (`6abab2b`), Pages-Lauf `49666522712` grün (bauen,
+  veröffentlichen).
+- `eni` **Version 69**, eine Zeile aus **`6abab2b`** (`verify_jwt: true`).
+  Danach `{pruefen: true}` → 200 (`bereit: true`, drei Anbieter wie in v68),
+  ohne Anmeldung → 401.
+- `eni-stimme` bleibt Version 15. `fuerDieStimme` nimmt zwar jetzt die `:::`
+  heraus, die Stimme liest `:::aufgabe 1a` aber ohnehin als „aufgabe 1a“. Die
+  Repo-Fassung wurde nie aus einem Commit ausgerollt; das holt der nächste
+  Deploy von `eni-stimme` nach.
+
+Zurückrollen: `eni` mit `c413a42` (Version 68).
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien
