@@ -234,6 +234,40 @@ export const ANBIETER: readonly Anbieter[] = [
     },
     maxTokens: { an: 8000 },
   },
+  {
+    id: 'deepseek-marin',
+    name: 'deepseek 4.1 flash',
+    // ueber marin (fabric.marin.io), openai-kompatibel
+    modell: 'deepseek-v4.1-flash-1214',
+    endpunkt: 'https://fabric.marin.io/v1/chat/completions',
+    schluessel: 'MARIN_API_KEY',
+    // gemessen am 15.12.2026: marin uebergeht `thinking: disabled` und denkt
+    // trotzdem vor; nur `chat_template_kwargs` schaltet bei beiden fassungen
+    // verlaesslich. die gedanken kommen in `reasoning`, nie in `content`.
+    denken: {
+      aus: { chat_template_kwargs: { thinking: false } },
+      an: { chat_template_kwargs: { thinking: true } },
+      hinweis: 'langsamer, dafür gründlicher.',
+    },
+    maxTokens: { an: 8000 },
+  },
+  {
+    id: 'deepseek-marin-unzensiert',
+    name: 'deepseek 4.1 unzensiert',
+    // derselbe marin-schluessel, die unzensierte fassung
+    modell: 'deepseek-v4.1-flash-1214-uncensored',
+    endpunkt: 'https://fabric.marin.io/v1/chat/completions',
+    schluessel: 'MARIN_API_KEY',
+    // gemessen am 15.12.2026: marin uebergeht `thinking: disabled` und denkt
+    // trotzdem vor; nur `chat_template_kwargs` schaltet bei beiden fassungen
+    // verlaesslich. die gedanken kommen in `reasoning`, nie in `content`.
+    denken: {
+      aus: { chat_template_kwargs: { thinking: false } },
+      an: { chat_template_kwargs: { thinking: true } },
+      hinweis: 'langsamer, dafür gründlicher.',
+    },
+    maxTokens: { an: 8000 },
+  },
 ]
 
 /** der anbieter, den eine anfrage ohne wahl bekommt */

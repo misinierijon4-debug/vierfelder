@@ -38,6 +38,7 @@ describe('edge-function-abhaengigkeiten', () => {
       'https://classifier.dev',
       'https://de.wikipedia.org',
       'https://en.wikipedia.org',
+      'https://fabric.marin.io/v1/chat/completions',
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-tts-preview:generateContent',
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-tts-preview:streamGenerateContent?alt=sse',
       'https://llm.onerouter.pro/v1/chat/completions',
