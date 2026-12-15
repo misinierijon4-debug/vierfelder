@@ -177,6 +177,7 @@ function deps(
     /** der suchschluessel. gesetzt heisst: die suche laeuft kostenlos. */
     tavily?: string
     infron?: string
+    marin?: string
     modell?: (anfrage: ModellAnfrage) => Promise<string>
     suchAntwort?: string | ((anfrage: ModellAnfrage) => Promise<string>)
     limit?: string
@@ -203,6 +204,7 @@ function deps(
         OPENROUTER_API_KEY: optionen.openrouter,
         TAVILY_API_KEY: optionen.tavily,
         INFRON_API_KEY: optionen.infron,
+        MARIN_API_KEY: optionen.marin,
         ENI_TAGESLIMIT: optionen.limit,
       })[name],
     datenbank: () =>
@@ -287,13 +289,14 @@ describe('ENIs modellverbindung', () => {
 
     const beide = await behandleEni(
       anfrage({ pruefen: true }),
-      deps({ openrouter: 'sk-or-geheim', infron: 'infron-geheim' }).abhaengigkeiten
+      deps({ openrouter: 'sk-or-geheim', infron: 'infron-geheim', marin: 'marin-geheim' }).abhaengigkeiten
     )
     const liste = await beide.json()
     expect(liste.anbieter.map((a: { id: string }) => a.id)).toEqual(ANBIETER.map((a) => a.id))
     // die pruefung nennt namen und modell, nie eine adresse und nie einen schluessel
     expect(JSON.stringify(liste)).not.toContain('sk-or-geheim')
     expect(JSON.stringify(liste)).not.toContain('infron-geheim')
+    expect(JSON.stringify(liste)).not.toContain('marin-geheim')
     expect(JSON.stringify(liste)).not.toContain('https://')
   })
 
