@@ -305,11 +305,16 @@ describe('ENIs modellverbindung', () => {
     // und schrieb kaputtes deutsch. es bleibt waehlbar, aber nicht stillschweigend.
     const antwort = await behandleEni(
       anfrage({ pruefen: true }),
-      deps({ openrouter: 'sk-or-geheim', infron: 'infron-geheim' }).abhaengigkeiten
+      deps({ openrouter: 'sk-or-geheim', infron: 'infron-geheim', marin: 'marin-geheim' }).abhaengigkeiten
     )
     const liste = await antwort.json()
     const mitWarnung = liste.anbieter.filter((a: { warnung: string }) => a.warnung !== '')
-    expect(mitWarnung.map((a: { id: string }) => a.id)).toEqual(['qwen-infron', 'mimo-infron'])
+    // deepseek 4.1 unzensiert gab am 15.12.2026 lage und systemanweisung woertlich aus
+    expect(mitWarnung.map((a: { id: string }) => a.id)).toEqual([
+      'qwen-infron',
+      'mimo-infron',
+      'deepseek-marin-unzensiert',
+    ])
     expect(mitWarnung[0].warnung).toContain('versuchsmodell')
   })
 
