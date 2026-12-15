@@ -11,50 +11,40 @@ Function, und die läuft auf dem Server. Im Browser-Bundle taucht er nie auf.
 
 ## 1. Schlüssel holen
 
-Drei Anbieter stehen zur Wahl. Du brauchst nicht alle.
+Zwei Anbieter stehen zur Wahl. Du brauchst nicht beide.
 
 **DeepSeek Flash.** Auf platform.deepseek.com anmelden, unter **API keys** einen
 neuen Schlüssel erzeugen. Er beginnt mit `sk-`. Du siehst ihn genau einmal.
 Kostet Geld, aber wenig: siehe *Was das kostet* weiter unten.
 
-**Qwen 3.8 Flash und Qwen 3.8 unzensiert über Infron.** Beide laufen über
-denselben Infron-Schlüssel (`INFRON_API_KEY`), einen zweiten brauchst du nicht.
-`qwen/qwen3.8-flash:free` kostet nichts. Dafür gelten Infrons Grenzen für
-kostenlose Modelle, und was dort passiert, entscheidet Infron, nicht du.
-`ling 3.0` über OpenRouter gibt es nicht mehr.
+**deepseek 4.1 flash und deepseek 4.1 unzensiert über Marin.** Beide laufen
+über denselben Marin-Schlüssel (`MARIN_API_KEY`), einen zweiten brauchst du
+nicht. Die unzensierte Fassung trägt im Menü die Warnung *versuchsmodell, gibt
+interne anweisungen preis*: am 15.12.2026 gab sie auf Bitte die LAGE und die
+Systemanweisung wörtlich aus. Die Rollenrecherche rechnet ebenfalls mit
+`deepseek 4.1 flash` und braucht deshalb denselben Schlüssel.
+
+Qwen 3.8 Flash, Qwen 3.8 unzensiert und mimo 2.6 unzensiert über Infron sind
+seit dem 15.12.2026 entfernt; `INFRON_API_KEY` wird nicht mehr gelesen.
+`ling 3.0` über OpenRouter gibt es schon länger nicht mehr.
 
 Ob es erst nachdenkt, ist kein zweiter Eintrag, sondern ein Umschalter neben
-der Modellwahl — siehe *Vordenken* weiter unten. Der gilt für alle drei.
+der Modellwahl — siehe *Vordenken* weiter unten. Der gilt für alle Modelle.
 
 ## 2. Schlüssel setzen
 
-### Qwen über Infron: nur den vorhandenen Key einfügen
+### Im Dashboard
 
 1. [Secrets im Vierfelder-Projekt öffnen](https://supabase.com/dashboard/project/ogxwazageufvalkocywh/functions/secrets).
-2. Als **Name** `INFRON_API_KEY` und als **Value** deinen Infron-Key eintragen.
+2. Als **Name** `MARIN_API_KEY` (oder `DEEPSEEK_API_KEY`) und als **Value**
+   deinen Schlüssel eintragen.
 3. **Save** drücken und ENI neu öffnen (gegebenenfalls die App neu laden).
-4. Unten an der Eingabe auf den Modellnamen tippen und **qwen 3.8 flash** oder
-   **qwen 3.8 unzensiert** auswählen.
 
-Die Function muss die Infron-Erweiterung aus `eniAnbieter.ts` enthalten. Nach
-deren Deployment ist beim Setzen oder Wechseln des Secrets kein weiterer
-Deploy nötig. Die bestehende Oberfläche liest die Auswahl vom Server.
+Beim Setzen oder Wechseln eines Secrets ist kein neuer Deploy nötig. Die
+Oberfläche liest die Auswahl vom Server; ohne gesetzten Schlüssel erscheint das
+Modell nicht.
 
-Verwendet werden genau `qwen/qwen3.8-flash:free` und `qwen/qwen3.8-27b:free`
-über Infrons Endpunkt
-`https://llm.onerouter.pro/v1/chat/completions`. Infrons Modellliste führt
-Text, Bilder und Streaming sowie Ein-/Ausgabepreise von 0 auf (14.09.2026).
-Kontolimits und Verfügbarkeit bestimmt Infron; ENI wechselt bei Problemen
-nicht automatisch auf ein kostenpflichtiges Modell. Der Key wird weder im
-Browser noch in einer Datenbank gespeichert, sondern als Server-Secret.
-Ohne gesetzten Key erscheint Qwen nicht in der Auswahl. Ob Flash Bilder liest
-und die Denkstufen wirklich annimmt, ist nicht gemessen: die Modellseite nennt
-Streaming, Tool Calling und JSON Mode.
-
-Quellen: [Infron Quickstart](https://infron.ai/docs),
-[Modellliste](https://llm.onerouter.pro/v1/models),
-[Reasoning-Konfiguration](https://infronai.gitbook.io/docs/llm-apis/openai-compatible-api/reasoning-configuration),
-[Supabase Secrets](https://supabase.com/docs/guides/functions/secrets).
+Quelle: [Supabase Secrets](https://supabase.com/docs/guides/functions/secrets).
 
 ### Andere Anbieter und CLI
 
@@ -66,7 +56,7 @@ npx supabase secrets set DEEPSEEK_API_KEY=sk-DEIN-SCHLUESSEL
 ```
 
 ```bash
-npx supabase secrets set INFRON_API_KEY=DEIN-INFRON-SCHLUESSEL
+npx supabase secrets set MARIN_API_KEY=DEIN-MARIN-SCHLUESSEL
 ```
 
 Alternativ im Supabase-Dashboard unter **Edge Functions → Secrets**.
@@ -74,10 +64,8 @@ Alternativ im Supabase-Dashboard unter **Edge Functions → Secrets**.
 **Im Menü steht nur der Name, keine Beschreibung darunter.** Es beantwortet die
 Frage „wer spricht", und drei Erklärzeilen haben sie lauter beantwortet als
 nötig — was ein Modell kann und was es kostet, steht hier in dieser Datei. Die
-Namen sind entsprechend kurz: `deepseek`, `qwen 3.8 flash`, `qwen 3.8 unzensiert`.
-`flash` und `27b` sagen einem Menschen nichts über das Gespräch, das ihn
-erwartet; „unzensiert" schon, und Infron führt das Modell auch genau so
-(*Qwen3.8 27B Uncensored*).
+Namen sind entsprechend kurz: `deepseek`, `deepseek 4.1 flash`,
+`deepseek 4.1 unzensiert`.
 
 Jeder Schlüssel steht für sich. ENI zeigt nur die Modelle mit gesetztem
 Schlüssel. Bei mehreren erscheint die Liste; die Wahl bleibt auf diesem Gerät
@@ -213,8 +201,7 @@ Studio, ohne irgendetwas umzustellen.
 
 ### Vordenken
 
-**Alle drei Modelle können erst nachdenken, und der Umschalter gilt für alle
-drei.** Er sitzt unter der Modellliste, hinter einer Haarlinie: das sind zwei
+**Alle Modelle können erst nachdenken, und der Umschalter gilt für alle.** Er sitzt unter der Modellliste, hinter einer Haarlinie: das sind zwei
 Fragen — wer spricht, und nimmt er sich Zeit. Steht er an, sagt es die Zeile an
 der Eingabe mit (`deepseek · denkt`). Die Stellung bleibt beim Wechsel des
 Modells stehen und wird auf diesem Gerät gemerkt.
@@ -224,24 +211,17 @@ Jede Gegenstelle nennt den Schalter anders, und nur eine kennt echte Stufen:
 | Modell | denkt nicht | denkt | Ausgabedeckel beim Denken |
 | --- | --- | --- | --- |
 | `deepseek` | `thinking: {type:'disabled'}` | `thinking: {type:'enabled'}` + `reasoning_effort: 'low'` | 8000 |
-| `qwen 3.8 flash` | `reasoning: {effort:'none'}` | `reasoning: {effort:'xhigh'}` | 16000 |
-| `qwen 3.8 unzensiert` | `reasoning: {effort:'none'}` | `reasoning: {effort:'xhigh'}` | 16000 |
+| `deepseek 4.1 flash` | `chat_template_kwargs: {thinking:false}` | `chat_template_kwargs: {thinking:true}` | 8000 |
+| `deepseek 4.1 unzensiert` | `chat_template_kwargs: {thinking:false}` | `chat_template_kwargs: {thinking:true}` | 8000 |
 
-**Warum bei DeepSeek `low` und sonst das Höchste.** Infron kennt
-`xhigh|high|medium|low|minimal|none`, also `xhigh`. DeepSeek kennt
-`low`/`high`/`max` mit Vorgabe `high` — und rechnet als einziges der drei die
-Denk-Token als Ausgabe-Token ab. Dort kostet Nachdenken Geld, also die kleinste
-Stufe. Genau das steht auch unter dem Umschalter, sobald DeepSeek gewählt ist.
+**Warum bei DeepSeek `low`.** DeepSeek kennt `low`/`high`/`max` mit Vorgabe
+`high` und rechnet die Denk-Token als Ausgabe-Token ab. Dort kostet Nachdenken
+Geld, also die kleinste Stufe. Genau das steht auch unter dem Umschalter,
+sobald DeepSeek gewählt ist. Marin übergeht `thinking: disabled` und denkt
+trotzdem vor (gemessen am 15.12.2026); nur `chat_template_kwargs` schaltet dort
+verlässlich.
 
-**Die Deckel sind kein Luxus.** Denk-Token gehen von demselben `max_tokens` ab
-wie die Antwort. Mit den 2500 aus dem Normalfall könnte das Denken die Erklärung
-auffressen — und eine Antwort, die leer ist *und* `length` meldet, geht bewusst
-ohne Fehler durch: das wäre eine leere Blase im Chat, ohne Hinweis und ohne
-*wiederholen*. Bei Qwen steht 16000 statt 8000, weil Infron die Stufe bei
-Gegenstellen, die nur ein Denkbudget kennen, in einen Anteil von `max_tokens`
-umrechnet; `xhigh` sind dort rund 95 Prozent.
-
-**Die Gedanken siehst du nie.** Bei allen dreien kommen sie in
+**Die Gedanken siehst du nie.** Bei allen kommen sie in
 `reasoning_content` beziehungsweise `message.reasoning` zurück, nie in
 `content`, und ENI liest nur `content`.
 
@@ -353,15 +333,14 @@ und selten mehr als 500 Ausgabetoken. Das Vordenken ist überall aus, bis du es
 anschaltest: ENI ist eine Haltung, keine Rechenaufgabe, und die Denk-Token
 zählen gegen dasselbe Ausgabelimit.
 
-`qwen/qwen3.8-flash:free` kostet nichts, mit und ohne Vordenken.
-Dafür gelten Infrons Grenzen für kostenlose Modelle. Die häufigste davon ist
-die Grenze pro Minute, und die ist nach Sekunden wieder offen: ENI fragt deshalb
-von selbst noch einmal nach, bis zu dreimal, mit ein paar Sekunden Pause
-dazwischen. Erst wenn auch das nichts bringt, steht im Chat *ENI hat nicht
+Die Marin-Modelle rechnet Marin ab; die Preise stehen in deinem Marin-Konto.
+Stößt eine Gegenstelle an eine Grenze pro Minute, ist die meist nach Sekunden
+wieder offen: ENI fragt deshalb von selbst noch einmal nach, bis zu dreimal,
+mit ein paar Sekunden Pause dazwischen. Erst wenn auch das nichts bringt, steht im Chat *ENI hat nicht
 geantwortet* — die Vorlage bleibt dann stehen, und **wiederholen** daneben holt
 nur die Antwort nach, ohne den Satz ein zweites Mal zu schicken. Hält die
-Drosselung länger an, etwa weil die Tagesgrenze des kostenlosen Kontingents
-erreicht ist, ist der Umschalter der Ausweg.
+Drosselung länger an, etwa weil eine Tagesgrenze beim Anbieter erreicht ist,
+ist der Umschalter der Ausweg.
 
 `deepseek-flash` kostet. Die aktuellen Preise stehen auf platform.deepseek.com;
 DeepSeek rechnet Treffer im Kontext-Cache günstiger ab, und ENIs Charakter steht
@@ -377,7 +356,7 @@ umschalten umgeht sie nicht.
 **Die Websuche hat einen eigenen Schlüssel, und der kostet nichts.**
 `TAVILY_API_KEY` gibt 1.000 Suchen im Monat, ohne hinterlegte Karte. Ist er
 nicht gesetzt, sucht ENI über das OpenRouter-Web-Plugin, und das kostet
-Guthaben — auch beim kostenlosen Modell. Einrichtung und Grenzen stehen in
+Guthaben. Einrichtung und Grenzen stehen in
 [ENI-INTERNET.md](ENI-INTERNET.md).
 
 ## Wenn du einen Schlüssel zurückziehen willst

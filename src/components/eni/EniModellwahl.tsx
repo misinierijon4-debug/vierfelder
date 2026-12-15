@@ -46,7 +46,7 @@ type Props = {
  * das ist bei jedem Modell etwas anderes.
  *
  * **Eine Warnung ist die Ausnahme davon.** Sie erklärt nicht, was ein Modell
- * kann, sondern was mit einem schiefgeht — qwen 3.8 gibt die Systemanweisung
+ * kann, sondern was mit einem schiefgeht — deepseek 4.1 unzensiert gibt die Systemanweisung
  * wörtlich aus. Das erfährt man sonst erst aus der Antwort, und dann ist es zu
  * spät. Sie steht nur, wo der Server sie setzt — und auch dann, wenn es gar
  * keine Liste gibt, weil nur dieser eine Schlüssel gesetzt ist.
@@ -86,7 +86,7 @@ export function EniModellwahl({
   const zeigeDenken = aktiv.denkbar
   /*
     Die Warnung haengt bisher an der Liste — und die Liste faellt bei einem
-    einzigen Schluessel weg. Steht nur qwen da, ist der Hinweis aber am
+    einzigen Schluessel weg. Steht nur das Versuchsmodell da, ist der Hinweis aber am
     noetigsten: dann gibt es kein anderes Modell, auf das man ausweichen
     koennte. Sie steht deshalb auch allein.
   */

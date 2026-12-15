@@ -11,7 +11,7 @@ import { behandleRecherche, type RechercheDatenbank } from '../_shared/eniRecher
  * der Handler prueft es selbst.
  *
  * Schluessel aus der Umgebung, dieselben wie bei `eni`:
- *   INFRON_API_KEY  das kostenlose Modell
+ *   MARIN_API_KEY   das Modell (deepseek 4.1 flash)
  *   TAVILY_API_KEY  die Suche
  */
 

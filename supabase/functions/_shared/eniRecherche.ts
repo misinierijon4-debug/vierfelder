@@ -22,9 +22,9 @@ import { stammwoerter } from './eniWorte.ts'
  * Datenbank: Netz, Modell und Uhr kommen als `RechercheDienste` herein, damit
  * die Tests ohne beides auskommen.
  *
- * Gerechnet wird mit dem kostenlosen Modell (`qwen-flash` aus
- * `eniAnbieter.ts`), deshalb darf die Recherche viele und lange Aufrufe
- * machen. Gesucht wird ueber Tavily mit dem ganzen Seitentext.
+ * Gerechnet wird mit deepseek 4.1 flash ueber Marin (`deepseek-marin` aus
+ * `eniAnbieter.ts`), ohne Vordenken: viele kurze Lese-Aufrufe statt einer
+ * langen Denkzeit. Gesucht wird ueber Tavily mit dem ganzen Seitentext.
  */
 
 export type Quelle = { titel: string; url: string }

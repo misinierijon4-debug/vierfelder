@@ -25,9 +25,9 @@ describe('ENI client streaming protocol', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
   it('reicht den konkreten Anbieterfehler aus dem Stream unverändert weiter', async () => {
-    const message = 'Infron akzeptiert den API-Key nicht (HTTP 401). Prüfe den hinterlegten Schlüssel.'
+    const message = 'deepseek 4.1 flash akzeptiert den API-Key nicht (HTTP 401). Prüfe den hinterlegten Schlüssel.'
     vorbereiten(antwort([{ typ: 'mensch', mensch }, { typ: 'fertig', status: 502, inhalt: { error: message, code: 'modell_fehler' } }]))
-    await expect(modellAntwort('qwen-infron').antworte('c1', 'Hallo', [], [], undefined, () => {}))
+    await expect(modellAntwort('deepseek-marin').antworte('c1', 'Hallo', [], [], undefined, () => {}))
       .rejects.toMatchObject({ message, mensch, code: 'modell_fehler' })
   })
   it('zeigt Teile, nutzt aber die gespeicherte Nachricht als endgültige Antwort', async () => {

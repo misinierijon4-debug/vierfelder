@@ -306,7 +306,7 @@ describe('ENI als eigene oberflaeche', () => {
     const modelle = [
       anbieterInfo('deepseek', 'deepseek'),
       anbieterInfo('ling', 'ling 3.0'),
-      anbieterInfo('qwen-infron', 'qwen 3.8 unzensiert'),
+      anbieterInfo('deepseek-marin-unzensiert', 'deepseek 4.1 unzensiert'),
     ]
     render(
       <EniApp
@@ -333,20 +333,20 @@ describe('ENI als eigene oberflaeche', () => {
     expect(zu()).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
-    fireEvent.click(screen.getByRole('menuitemradio', { name: /qwen 3\.8 unzensiert/i }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: /deepseek 4\.1 unzensiert/i }))
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'qwen-infron', false)
-    expect(screen.getByText(/qwen 3\.8 unzensiert über supabase/i)).toBeInTheDocument()
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek-marin-unzensiert', false)
+    expect(screen.getByText(/deepseek 4\.1 unzensiert über supabase/i)).toBeInTheDocument()
     expect(zu()).toBe(true)
   })
 
   it('schreibt die warnung eines versuchsmodells unter seinen namen', async () => {
-    // qwen gibt die systemanweisung woertlich aus. es bleibt waehlbar, aber
+    // deepseek 4.1 unzensiert gibt die systemanweisung woertlich aus. es bleibt waehlbar, aber
     // wer es waehlt, soll das vorher wissen und nicht aus der antwort erfahren.
     vi.useFakeTimers()
     const modelle = [
       anbieterInfo('deepseek', 'deepseek'),
-      { ...anbieterInfo('qwen-infron', 'qwen 3.8 unzensiert'), warnung: 'versuchsmodell, gibt interne anweisungen preis' },
+      { ...anbieterInfo('deepseek-marin-unzensiert', 'deepseek 4.1 unzensiert'), warnung: 'versuchsmodell, gibt interne anweisungen preis' },
     ]
     render(
       <EniApp
@@ -371,14 +371,14 @@ describe('ENI als eigene oberflaeche', () => {
     // weg — und mit ihr fiel die warnung weg. genau hier ist sie am noetigsten:
     // es gibt kein anderes modell, auf das man ausweichen koennte.
     vi.useFakeTimers()
-    const nurQwen = [
-      { ...anbieterInfo('qwen-infron', 'qwen 3.8 unzensiert'), warnung: 'versuchsmodell, gibt interne anweisungen preis' },
+    const nurUnzensiert = [
+      { ...anbieterInfo('deepseek-marin-unzensiert', 'deepseek 4.1 unzensiert'), warnung: 'versuchsmodell, gibt interne anweisungen preis' },
     ]
     render(
       <EniApp
         speicher={lokalerEniSpeicher('erijon')}
         onZurueck={vi.fn()}
-        pruefeModell={() => Promise.resolve({ bereit: true, anbieter: nurQwen })}
+        pruefeModell={() => Promise.resolve({ bereit: true, anbieter: nurUnzensiert })}
         baueGeber={vi.fn(() => ({ art: 'modell', anbieter: null, denkt: false }) as unknown as any)}
       />
     )
