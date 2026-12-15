@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -621,5 +621,107 @@ describe('vorschlaege von ENI', () => {
     expect(screen.getByText('ENI bereitet einen vorschlag vor …')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'eintragen' })).toBeNull()
     expect(screen.queryByText(/"typ"/)).toBeNull()
+  })
+})
+
+describe('schulaufgaben als karten', () => {
+  const ZWEI_AUFGABEN = [
+    'Ich habe beide Teilaufgaben gelöst.',
+    '',
+    ':::aufgabe 1a Gehört aac zu K?',
+    'Wir leiten ab:',
+    '$$\\begin{aligned} S &\\Rightarrow aaPc \\\\ &\\Rightarrow aac \\end{aligned}$$',
+    ':::merke',
+    'Eine Ableitung zeigt jeden Schritt.',
+    ':::',
+    ':::ergebnis richtig',
+    '$aac \\in K$',
+    ':::',
+    ':::',
+    '',
+    ':::aufgabe 1b Gehört abc zu K?',
+    'Nach aa muss ab oder c folgen.',
+    ':::ergebnis falsch',
+    '$abc \\notin K$',
+    ':::',
+    ':::',
+  ].join('\n')
+
+  const zeichneAntwort = (text: string) => {
+    const { container } = render(
+      <EniStrom
+        zeilen={[{ id: 'a1', rolle: 'eni', text, erstellt: '2026-09-11T18:00:05.000Z' }]}
+        me="erijon"
+        prueft={false}
+        onAuftakt={vi.fn()}
+      />
+    )
+    return container.querySelector('li')!
+  }
+
+  it('zeigt jede aufgabe als karte mit nummer und titel, ohne die doppelpunkte', () => {
+    const antwort = zeichneAntwort(ZWEI_AUFGABEN)
+    const karten = antwort.querySelectorAll('section')
+    expect(karten).toHaveLength(2)
+    // jsdom kann keine rollen neben mathml berechnen, deshalb ueber das dom
+    expect([...karten].map((karte) => karte.querySelector('h3')!.textContent)).toEqual([
+      '1aGehört aac zu K?',
+      '1bGehört abc zu K?',
+    ])
+    expect(karten[0]!.getAttribute('aria-labelledby')).toBe(karten[0]!.querySelector('h3')!.id)
+    expect(antwort.textContent).not.toContain(':::')
+    // die ableitung in der karte ist eine formel, kein quelltext
+    expect(karten[0]!.querySelector('math[display="block"]')).not.toBeNull()
+    expect(karten[0]!.textContent).not.toContain('\\Rightarrow')
+  })
+
+  it('macht aus dem ergebnis eine marke, die sagt, ob es stimmt', () => {
+    const antwort = zeichneAntwort(ZWEI_AUFGABEN)
+    const ergebnisse = antwort.querySelectorAll('[data-sorte="ergebnis"]')
+    expect([...ergebnisse].map((e) => e.getAttribute('data-urteil'))).toEqual(['richtig', 'falsch'])
+    expect(ergebnisse[0]).toHaveTextContent('richtig')
+    expect(ergebnisse[1]).toHaveTextContent('falsch')
+    // der merksatz steht in seinem kasten, in der ersten karte
+    const merke = antwort.querySelector('section [data-sorte="merke"]')
+    expect(merke).toHaveTextContent('merkeEine Ableitung zeigt jeden Schritt.')
+  })
+
+  it('stellt ueber die karten eine leiste, die zur aufgabe springt', async () => {
+    const nutzer = userEvent.setup()
+    const springe = vi.fn()
+    Element.prototype.scrollIntoView = springe
+    const antwort = zeichneAntwort(ZWEI_AUFGABEN)
+
+    const leiste = screen.getByRole('navigation', { name: 'aufgaben dieser antwort' })
+    const knoepfe = within(leiste).getAllByRole('button')
+    expect(knoepfe.map((k) => k.textContent)).toEqual(['1a', '1b'])
+
+    await nutzer.click(knoepfe[1]!)
+    expect(springe).toHaveBeenCalledTimes(1)
+    expect(springe.mock.contexts[0]).toBe(antwort.querySelectorAll('section')[1])
+    expect(knoepfe[1]).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('braucht bei einer einzigen aufgabe keine leiste', () => {
+    const antwort = zeichneAntwort(':::aufgabe 3 Löse $2x = 8$\nTeile durch 2.\n:::ergebnis\n$x = 4$\n:::\n:::')
+    expect(antwort.querySelector('nav')).toBeNull()
+    expect(antwort.querySelector('section h3')!.textContent).toMatch(/^3Löse/)
+    expect(antwort.querySelector('[data-urteil="offen"]')).toHaveTextContent('ergebnis')
+  })
+
+  it('zeigt einen kasten auch ausserhalb einer karte', () => {
+    const antwort = zeichneAntwort('Eine Grammatik beschreibt eine Sprache.\n\n:::achtung\nDas leere Wort zählt oft nicht dazu.\n:::')
+    expect(antwort.querySelector('section')).toBeNull()
+    expect(antwort.querySelector('[data-sorte="achtung"]')).toHaveTextContent('achtungDas leere Wort zählt oft nicht dazu.')
+  })
+
+  it('kopiert die antwort mit worten statt doppelpunkten', async () => {
+    const nutzer = userEvent.setup()
+    const schreiben = vi.spyOn(navigator.clipboard, 'writeText')
+    zeichneAntwort(':::aufgabe 1a Ableitung\nSchritt.\n:::ergebnis richtig\n$aac \\in K$\n:::\n:::')
+    await nutzer.click(screen.getByRole('button', { name: 'nachricht kopieren' }))
+    await waitFor(() =>
+      expect(schreiben).toHaveBeenCalledWith('Aufgabe 1a: Ableitung\nSchritt.\nErgebnis (richtig):\n$aac \\in K$')
+    )
   })
 })

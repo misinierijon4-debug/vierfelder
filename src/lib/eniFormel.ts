@@ -477,10 +477,18 @@ export const ABGESETZT_ZU = /(\$\$|\\\])\s*$/
  * Ein Wort aus vier oder mehr Buchstaben, das kein Befehl ist und nicht in
  * `\text{…}` steht, kommt in Schulformeln so gut wie nie vor — in „5 $ und
  * dann 10$“ aber sofort.
+ *
+ * Zwei Ausnahmen kommen aus dem Informatikunterricht. Woerter einer formalen
+ * Sprache (`aaabc`, `aaPc`, `abba`) bestehen nur aus a bis d, x bis z und
+ * Grossbuchstaben fuer Variablen; ein deutsches Wort hat fast immer einen
+ * Buchstaben von e bis w. Und ein Befehl wie `\to` oder `\notin` steht in
+ * keinem Satz mit Geldbetraegen: dann ist es eine Formel, was auch darin steht.
  */
 export function siehtAusWieText(inhalt: string): boolean {
   const ohneText = inhalt.replace(/\\(?:text|textrm|mbox|textit|textbf|mathrm|operatorname|mathbb)\s*\{[^{}]*\}/g, ' ')
-  return /(?:^|[^\\A-Za-zÄÖÜäöüß])[A-Za-zÄÖÜäöüß]{4,}/.test(ohneText)
+  if (/\\[A-Za-z]{2,}/.test(ohneText)) return false
+  const woerter = ohneText.match(/(?<![\\A-Za-zÄÖÜäöüß])[A-Za-zÄÖÜäöüß]{4,}/g) ?? []
+  return woerter.some((wort) => /[e-wäöüß]/.test(wort))
 }
 
 export type InlineTeil = { art: 'text'; text: string } | { art: 'formel'; quelle: string; roh: string }

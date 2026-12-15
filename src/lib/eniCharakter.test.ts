@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { eniSystemPrompt } from '../../supabase/functions/_shared/eniCharakter'
+import { teileSchulbloecke } from './eniSchule'
+import { formelZuMathml } from './eniFormel'
 
 describe('ENIs Moduswahl', () => {
   const system = eniSystemPrompt({
@@ -187,5 +189,41 @@ describe('ENI schlaegt eintraege vor', () => {
     expect(prompt).toContain('erst, wenn sie auf der Karte unter deiner Antwort tippt')
     expect(prompt).toContain('nie fuer die andere')
     expect(prompt).toContain('Behaupte nie, du haettest etwas eingetragen')
+  })
+})
+
+describe('ENI bei Schulaufgaben', () => {
+  const system = eniSystemPrompt({ person: 'erijon', lage: 'LAGE.' })
+  const beispiel = system.split('Beispiel fuer die Form:\n')[1]!.split('\n\nAKTIONEN')[0]!
+
+  it('verlangt Karten statt Fliesstext und stellt das ueber die Laengenregel', () => {
+    expect(system).toContain('dann schreibst du Aufgabenkarten statt Fliesstext')
+    expect(system).toContain('geht dieser Block der Laengenregel und den Regeln zu Ueberschriften und Fettdruck in LESBARKEIT vor')
+    // die oberflaeche kennt genau diese namen (src/lib/eniSchule.ts)
+    for (const name of [':::aufgabe', ':::ergebnis richtig', ':::ergebnis falsch', ':::merke', ':::achtung', ':::tipp', ':::melden']) {
+      expect(system).toContain(name)
+    }
+  })
+
+  it('steht vor den Aktionen und vor der Moduswahl', () => {
+    expect(system.indexOf('SCHULAUFGABEN.')).toBeGreaterThan(system.indexOf('FORMELN, TABELLEN, ABFRAGEN.'))
+    expect(system.indexOf('SCHULAUFGABEN.')).toBeLessThan(system.indexOf('AKTIONEN.'))
+  })
+
+  it('gibt ein Beispiel, das die Oberflaeche so zeichnet, wie es gemeint ist', () => {
+    const teile = teileSchulbloecke(beispiel)
+    expect(teile.map((teil) => teil.art)).toEqual(['text', 'behaelter'])
+    const karte = teile[1]!
+    if (karte.art !== 'behaelter' || karte.kopf.art !== 'aufgabe') throw new Error('keine karte')
+    expect(karte.kopf).toEqual({ art: 'aufgabe', nummer: '2b', titel: 'Gleichung loesen' })
+    expect(karte.kinder.map((kind) => (kind.art === 'text' ? 'text' : kind.kopf.art === 'kasten' ? kind.kopf.sorte : kind.kopf.art))).toEqual([
+      'text',
+      'achtung',
+      'ergebnis',
+    ])
+    // die umformung im beispiel muss der formelsetzer kennen, sonst lernt ENI eine rohe formel
+    const umformung = /\$\$([\s\S]+?)\$\$/.exec(beispiel)![1]!
+    expect(umformung).toContain('\\begin{aligned}')
+    expect(formelZuMathml(umformung)).not.toBeNull()
   })
 })
