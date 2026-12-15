@@ -32,6 +32,51 @@
 /** was zusaetzlich in den rumpf gehoert, um eine stellung des vordenkens zu setzen */
 export type Denkstellung = Record<string, unknown>
 
+/**
+ * Wie lange ENI vor der Antwort nachdenkt. Ein Regler mit drei Rasten statt
+ * eines Schalters: `an` fuer den Alltag, `max` fuer die eine schwere Aufgabe,
+ * bei der es auf zwei Minuten nicht ankommt.
+ */
+export type Denkstufe = 'aus' | 'an' | 'max'
+
+export const DENKSTUFEN: readonly Denkstufe[] = ['aus', 'an', 'max']
+
+/**
+ * So lange darf gedacht werden, gerechnet ab Eingang der Anfrage. Danach
+ * schneidet die Function das Denken ab und laesst das Modell aus seinen
+ * bisherigen Ueberlegungen sofort antworten (`eniDenken.ts`).
+ *
+ * Die Grenze ist keine Geschmacksfrage. Supabase beendet eine Function im
+ * Free-Plan nach 150 Sekunden, und ein Modell auf `max` denkt laenger:
+ * gemessen am 15.12.2026 hatte Marin bei einer schweren Matheaufgabe nach
+ * 126 Sekunden 32 000 Denk-Token geschrieben und noch kein Wort Antwort. Ohne
+ * Schnitt waere jede solche Antwort ein Fehler.
+ */
+export const DENKZEIT_MS: Record<Exclude<Denkstufe, 'aus'>, number> = {
+  an: 45_000,
+  max: 100_000,
+}
+
+/**
+ * Die Frist eines Modellaufrufs je Stufe, Denken und Antwort zusammen. Bei
+ * `max` zugleich die Gesamtfrist aller Versuche: nach 130 Sekunden bleibt fuer
+ * einen zweiten Anlauf ohnehin keine Zeit vor dem Wanduhrlimit.
+ */
+export const DENK_FRIST_MS: Record<Exclude<Denkstufe, 'aus'>, number> = {
+  an: 75_000,
+  max: 130_000,
+}
+
+/**
+ * Was der Client schickt, in eine Stufe uebersetzen. `denkstufe` ist neu;
+ * ein Client, der noch nur den alten Boolean `denkt` kennt, bekommt damit
+ * weiter genau das, was er meint. Alles andere ist `aus`.
+ */
+export function liesDenkstufe(stufe: unknown, denkt: unknown): Denkstufe {
+  if (stufe === 'max' || stufe === 'an' || stufe === 'aus') return stufe
+  return denkt === true ? 'an' : 'aus'
+}
+
 export type Anbieter = {
   /** was der client schickt. kurz, stabil, nie der modellname selbst. */
   id: string
@@ -67,8 +112,15 @@ export type Anbieter = {
     aus: Denkstellung
     /** `null` heisst: diese gegenstelle kann nicht vordenken. */
     an: Denkstellung | null
-    /** was der umschalter unter sich schreibt, solange diese zeile dran ist */
+    /**
+     * so lange und gruendlich, wie die gegenstelle kann. fehlt sie, bietet der
+     * regler keine dritte raste an.
+     */
+    max?: Denkstellung
+    /** was der regler unter sich schreibt, solange diese zeile auf `an` steht */
     hinweis?: string
+    /** was er unter sich schreibt, solange sie auf `max` steht */
+    maxHinweis?: string
   }
   /**
    * Ein eigener Deckel fuer die Ausgabe, je Stellung. Denk-Token sind
@@ -78,7 +130,7 @@ export type Anbieter = {
    * mit `finish_reason: 'length'` geht als leer durch und nicht als Fehler.
    * Ohne Angabe gilt `MAX_TOKENS`.
    */
-  maxTokens?: { aus?: number; an?: number }
+  maxTokens?: { aus?: number; an?: number; max?: number }
   /**
    * Wie ein Bild zur Gegenstelle kommt.
    *
@@ -107,6 +159,22 @@ export type Gegenstelle = Omit<Anbieter, 'denken' | 'maxTokens'> & {
   maxTokens?: number
   /** ob in dieser stellung vorgedacht wird */
   denkt: boolean
+  /** welche raste des reglers wirklich gilt */
+  stufe: Denkstufe
+  /**
+   * Die Aus-Stellung derselben Gegenstelle. Wenn die Denkzeit um ist, schreibt
+   * das Modell die Antwort damit — ohne noch einmal von vorn zu denken.
+   */
+  ohneDenken: Denkstellung
+  /** wie lange gedacht werden darf, ab eingang der anfrage. nur wenn `denkt`. */
+  denkzeitMs?: number
+  /**
+   * Bis wann gedacht werden darf, als Zeitpunkt. Setzt der Handler aus
+   * `denkzeitMs` und dem Eingang der Anfrage, denn nur er kennt den.
+   */
+  denkBis?: number
+  /** frist des modellaufrufs, wenn sie von der ueblichen abweicht */
+  fristMs?: number
 }
 
 export const ANBIETER: readonly Anbieter[] = [
@@ -126,9 +194,11 @@ export const ANBIETER: readonly Anbieter[] = [
        * nicht die Vorgabe. Es soll nachdenken, nicht gruebeln.
        */
       an: { thinking: { type: 'enabled' }, reasoning_effort: 'low' },
+      max: { thinking: { type: 'enabled' }, reasoning_effort: 'max' },
       hinweis: 'langsamer, und die denkzeit kostet hier geld.',
+      maxHinweis: 'denkt bis zu zwei minuten. kostet hier am meisten geld.',
     },
-    maxTokens: { an: 8000 },
+    maxTokens: { an: 8000, max: 40000 },
     bildweg: 'adresse',
   },
   {
@@ -141,12 +211,19 @@ export const ANBIETER: readonly Anbieter[] = [
     // gemessen am 15.12.2026: marin uebergeht `thinking: disabled` und denkt
     // trotzdem vor; nur `chat_template_kwargs` schaltet bei beiden fassungen
     // verlaesslich. die gedanken kommen in `reasoning`, nie in `content`.
+    // `reasoning_effort` wirkt hier nur bei `max`: low bis high lagen bei einer
+    // schweren aufgabe alle bei 8 000 bis 15 000 denk-token (gemessen am
+    // 15.12.2026), `max` bei mehr als 32 000.
     denken: {
       aus: { chat_template_kwargs: { thinking: false } },
       an: { chat_template_kwargs: { thinking: true } },
+      max: { chat_template_kwargs: { thinking: true }, reasoning_effort: 'max' },
       hinweis: 'langsamer, dafür gründlicher.',
+      maxHinweis: 'denkt bis zu zwei minuten, für schwere aufgaben.',
     },
-    maxTokens: { an: 8000 },
+    // 8 000 schnitt schon beim normalen denken antworten ab: die gemessene
+    // matheaufgabe brauchte bis zu 15 000 denk-token.
+    maxTokens: { an: 16000, max: 40000 },
     // gemessen am 15.12.2026: marin ruft keine bildadressen ab und antwortet
     // auf `image_url` mit https-adresse mit 400 ("send the content inline as
     // base64"). als data-url liest dasselbe modell das bild.
@@ -165,12 +242,19 @@ export const ANBIETER: readonly Anbieter[] = [
     // gemessen am 15.12.2026: marin uebergeht `thinking: disabled` und denkt
     // trotzdem vor; nur `chat_template_kwargs` schaltet bei beiden fassungen
     // verlaesslich. die gedanken kommen in `reasoning`, nie in `content`.
+    // `reasoning_effort` wirkt hier nur bei `max`: low bis high lagen bei einer
+    // schweren aufgabe alle bei 8 000 bis 15 000 denk-token (gemessen am
+    // 15.12.2026), `max` bei mehr als 32 000.
     denken: {
       aus: { chat_template_kwargs: { thinking: false } },
       an: { chat_template_kwargs: { thinking: true } },
+      max: { chat_template_kwargs: { thinking: true }, reasoning_effort: 'max' },
       hinweis: 'langsamer, dafür gründlicher.',
+      maxHinweis: 'denkt bis zu zwei minuten, für schwere aufgaben.',
     },
-    maxTokens: { an: 8000 },
+    // 8 000 schnitt schon beim normalen denken antworten ab: die gemessene
+    // matheaufgabe brauchte bis zu 15 000 denk-token.
+    maxTokens: { an: 16000, max: 40000 },
     // gemessen am 15.12.2026: marin ruft keine bildadressen ab und antwortet
     // auf `image_url` mit https-adresse mit 400 ("send the content inline as
     // base64"). als data-url liest dasselbe modell das bild.
@@ -186,22 +270,44 @@ export function kannDenken(anbieter: Anbieter): boolean {
   return anbieter.denken.an !== null
 }
 
+/** ob der regler fuer diesen anbieter eine raste `max` hat */
+export function kannMaxDenken(anbieter: Anbieter): boolean {
+  return anbieter.denken.an !== null && anbieter.denken.max !== undefined
+}
+
 /**
  * Das Vordenken festlegen und damit aus einer Zeile eine Gegenstelle machen.
  *
  * Wer denken will, wo nichts zu holen ist, bekommt stillschweigend die
- * Aus-Stellung. Ein Fehler waere hier falsch: die Oberflaeche bietet den
- * Umschalter fuer so eine Zeile gar nicht erst an, und ein Client, der ihn
- * trotzdem mitschickt, hat nichts Gefaehrliches getan.
+ * naechstniedrigere Stellung: `max` ohne Max-Stellung wird `an`, `an` ohne
+ * Denk-Stellung wird `aus`. Ein Fehler waere hier falsch: die Oberflaeche
+ * bietet die Raste fuer so eine Zeile gar nicht erst an, und ein Client, der
+ * sie trotzdem mitschickt, hat nichts Gefaehrliches getan.
+ *
+ * `true` und `false` gelten weiter, als `an` und `aus`: so rufen die
+ * Nebenwege (Wochenbericht, Ansagesprueche, Recherche) seit jeher.
  */
-export function mitVordenken(anbieter: Anbieter, denkt: boolean): Gegenstelle {
+export function mitVordenken(anbieter: Anbieter, stufe: boolean | Denkstufe): Gegenstelle {
   const { denken, maxTokens, ...rest } = anbieter
-  const wirklich = denkt && denken.an !== null
+  const gewollt: Denkstufe = stufe === true ? 'an' : stufe === false ? 'aus' : stufe
+  const wirklich: Denkstufe =
+    denken.an === null
+      ? 'aus'
+      : gewollt === 'max' && denken.max === undefined
+        ? 'an'
+        : gewollt
+  if (wirklich === 'aus') {
+    return { ...rest, denken: denken.aus, maxTokens: maxTokens?.aus, denkt: false, stufe: 'aus', ohneDenken: denken.aus }
+  }
   return {
     ...rest,
-    denken: wirklich ? denken.an! : denken.aus,
-    maxTokens: wirklich ? maxTokens?.an : maxTokens?.aus,
-    denkt: wirklich,
+    denken: wirklich === 'max' ? denken.max! : denken.an!,
+    maxTokens: wirklich === 'max' ? maxTokens?.max : maxTokens?.an,
+    denkt: true,
+    stufe: wirklich,
+    ohneDenken: denken.aus,
+    denkzeitMs: DENKZEIT_MS[wirklich],
+    fristMs: DENK_FRIST_MS[wirklich],
   }
 }
 
@@ -270,6 +376,9 @@ export function verfuegbareAnbieter(
   modell: string
   denkbar: boolean
   denkHinweis: string
+  /** ob der regler die raste `max` anbietet */
+  maxbar: boolean
+  maxHinweis: string
   warnung: string
 }> {
   return ANBIETER.filter((anbieter) => schluesselVon(anbieter, umgebung) !== '').map(
@@ -279,6 +388,8 @@ export function verfuegbareAnbieter(
       modell,
       denkbar: denken.an !== null,
       denkHinweis: denken.hinweis ?? '',
+      maxbar: denken.an !== null && denken.max !== undefined,
+      maxHinweis: denken.maxHinweis ?? '',
       warnung: warnung ?? '',
     })
   )

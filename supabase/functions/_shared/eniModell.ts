@@ -18,6 +18,7 @@ import { subAusToken } from './token.ts'
 import {
   anbieterFehlertext,
   findeAnbieter,
+  liesDenkstufe,
   mitVordenken,
   schluesselVon,
   STANDARD_ANBIETER,
@@ -772,8 +773,14 @@ export async function behandleEni(
     /**
      * ob diese gegenstelle erst nachdenken soll. ein boolean, kein zweiter
      * name: was das beim gewaehlten anbieter heisst, weiss nur der server.
+     * aeltere clients schicken nur das.
      */
     denkt?: unknown
+    /**
+     * wie lange: `aus`, `an` oder `max`. geht vor `denkt`. auch hier nur eine
+     * raste, kein schalter der gegenstelle (`liesDenkstufe`).
+     */
+    denkstufe?: unknown
     /**
      * noch einmal auf die letzte vorlage antworten, die ohne urteil geblieben
      * ist. dann wird nichts neues geschrieben — siehe unten.
@@ -831,7 +838,15 @@ export async function behandleEni(
    * adressieren, und eine Zeile ohne Denk-Stellung nimmt ihn stillschweigend
    * nicht an, statt mit einem Fehler zu antworten, den niemand ausgeloest hat.
    */
-  const anbieter = mitVordenken(zeile, anfrage.denkt === true)
+  const gestellt = mitVordenken(zeile, liesDenkstufe(anfrage.denkstufe, anfrage.denkt))
+  /*
+    Die Denkzeit zaehlt ab Eingang der Anfrage, nicht ab dem Modellaufruf:
+    Kontext, Suchentscheidung und Suche gehen von derselben Wanduhr ab, und
+    ein verworfener Vorab-Lauf soll dem zweiten keine Zeit schenken.
+  */
+  const anbieter = gestellt.denkzeitMs === undefined
+    ? gestellt
+    : { ...gestellt, denkBis: beginn + gestellt.denkzeitMs }
 
   const modellSchluessel = schluesselVon(anbieter, deps.umgebung)
   if (modellSchluessel === '') {
@@ -1429,6 +1444,7 @@ export async function behandleEni(
     anbieter: anbieter.id,
     // mit vordenken kommt das erste sichtbare wort erst nach dem denken
     denkt: anbieter.denkt,
+    stufe: anbieter.stufe,
     strom: Date.now() - beginn,
     kontext: null,
     plan: null,

@@ -417,6 +417,50 @@ describe('ENIs modellverbindung', () => {
     expect(mit!.maxTokens!).toBeGreaterThan(ohne!.maxTokens ?? 0)
   })
 
+  it('stellt den regler auf max und zaehlt die denkzeit ab eingang der anfrage', async () => {
+    const { abhaengigkeiten, gerufen } = deps({ marin: 'sk-marin' })
+    const vorher = Date.now()
+
+    await behandleEni(
+      anfrage({ chatId: 'c1', text: 'schwere aufgabe', modell: 'deepseek-marin', denkstufe: 'max' }),
+      abhaengigkeiten
+    )
+
+    const g = gerufen[0]!.anbieter
+    expect(g).toMatchObject({
+      stufe: 'max',
+      denkt: true,
+      denken: { chat_template_kwargs: { thinking: true }, reasoning_effort: 'max' },
+      fristMs: 130_000,
+    })
+    expect(g.denkBis).toBeGreaterThanOrEqual(vorher + 100_000)
+    expect(g.denkBis).toBeLessThanOrEqual(Date.now() + 100_000)
+  })
+
+  it('versteht einen alten client, der nur `denkt` schickt, als normales denken', async () => {
+    const { abhaengigkeiten, gerufen } = deps({ marin: 'sk-marin' })
+    await behandleEni(
+      anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin', denkt: true }),
+      abhaengigkeiten
+    )
+    await behandleEni(
+      anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin', denkt: true, denkstufe: 'aus' }),
+      abhaengigkeiten
+    )
+    expect(gerufen.map((ruf) => ruf.anbieter.stufe)).toEqual(['an', 'aus'])
+    expect(gerufen[1]!.anbieter.denkBis).toBeUndefined()
+  })
+
+  it('laesst die suchentscheidung nie vordenken, auch nicht auf max', async () => {
+    const { abhaengigkeiten, suchplaene } = deps({ marin: 'sk-marin', tavily: 'tvly' })
+    await behandleEni(
+      anfrage({ chatId: 'c1', text: 'wie ist das wetter morgen in mainz', modell: 'deepseek-marin', denkstufe: 'max' }),
+      abhaengigkeiten
+    )
+    expect(suchplaene.length).toBeGreaterThan(0)
+    for (const plan of suchplaene) expect(plan.anbieter.denkt).toBe(false)
+  })
+
   it('laesst jedes modell vordenken, nicht nur eines', async () => {
     // der umschalter steht neben der liste, nicht in ihr: was er umlegt, muss
     // deshalb bei jeder zeile ankommen, die sich als denkbar ausgibt.

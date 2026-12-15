@@ -4,20 +4,23 @@ import { IconCaretDown, IconSanduhr } from './EniSymbole'
 import { useMenueDaneben } from './useMenueDaneben'
 import { EniMenue } from './EniMenue'
 import { ankerVon, huelleBewegung, zeileBewegung } from './menueBewegung'
-import type { AnbieterInfo } from '../../lib/eniAntwort'
+import type { AnbieterInfo, Denkstufe } from '../../lib/eniAntwort'
+
+/** was auf den rasten steht. `an` heisst dort „normal“: an ist max ja auch. */
+const RASTE: Record<Denkstufe, string> = { aus: 'aus', an: 'normal', max: 'max' }
 
 type Props = {
   anbieter: AnbieterInfo[]
   gewaehlt: string | null
-  /** ob die gewählte gegenstelle erst nachdenken soll */
-  denkt: boolean
+  /** wie lange die gewählte gegenstelle erst nachdenken soll */
+  denkstufe: Denkstufe
   offen: boolean
   /** gesperrt, solange ENI gerade antwortet: mitten im satz wechselt niemand */
   gesperrt?: boolean
   onUmschalten: () => void
   onSchliessen: () => void
   onWaehlen: (id: string) => void
-  onDenken: () => void
+  onDenken: (stufe: Denkstufe) => void
 }
 
 /**
@@ -30,13 +33,16 @@ type Props = {
  * Die Zeile sitzt ueber dem Eingabefeld. In der Werkzeugleiste bleiben damit
  * Anhaenge, Diktat, Rollen und die feste Flaeche fuer Senden oder Stoppen.
  *
- * **Das Vordenken ist ein Umschalter, keine zweite Zeile.** Eine Zeit lang
+ * **Das Vordenken ist ein Regler, keine zweite Zeile.** Eine Zeit lang
  * stand `ling 3.0 flash (denkt)` als eigener Eintrag daneben, und bei einem
  * Modell ging das auch. Bei dreien wären es sechs Einträge für drei
  * Gesprächspartner: ein Menü, das mehr über den Modus redet als über die Wahl,
  * und auf dem Telefon eine Liste, die über den oberen Rand läuft. Jetzt stehen
  * die Modelle oben und die Stellung darunter, durch eine Haarlinie getrennt —
- * zwei Fragen, zwei Orte.
+ * zwei Fragen, zwei Orte. Der Regler hat drei Rasten — aus, normal, max —,
+ * weil „denk nach" für eine Gleichung reicht und für eine schwere Klausur-
+ * aufgabe nicht. Max heißt: so lange, wie die Function lebt, bis zu zwei
+ * Minuten. Kann ein Modell das nicht, stehen nur zwei Rasten da.
  *
  * **Unter den Namen steht nichts.** Eine Zeile je Modell, sonst nichts: das
  * Menü beantwortet die Frage „wer spricht", und drei Erklärzeilen darunter
@@ -58,7 +64,7 @@ type Props = {
 export function EniModellwahl({
   anbieter,
   gewaehlt,
-  denkt,
+  denkstufe,
   offen,
   gesperrt = false,
   onUmschalten,
@@ -93,7 +99,15 @@ export function EniModellwahl({
   const zeigeWarnung = aktiv.warnung !== ''
   if (!zeigeModelle && !zeigeDenken && !zeigeWarnung) return null
 
-  const denktJetzt = denkt && aktiv.denkbar
+  /* die raste, die bei diesem modell wirklich gilt: die function rechnet genauso herunter */
+  const stufe: Denkstufe = !aktiv.denkbar
+    ? 'aus'
+    : denkstufe === 'max' && !aktiv.maxbar
+      ? 'an'
+      : denkstufe
+  const rasten: Denkstufe[] = aktiv.maxbar ? ['aus', 'an', 'max'] : ['aus', 'an']
+  const denkHinweis =
+    stufe === 'max' ? aktiv.maxHinweis : stufe === 'an' ? aktiv.denkHinweis : ''
 
   return (
     <div ref={huelleRef} className="relative">
@@ -103,7 +117,7 @@ export function EniModellwahl({
         disabled={gesperrt}
         aria-haspopup="menu"
         aria-expanded={offen}
-        aria-label={`modell wählen, gerade ${aktiv.name}${aktiv.warnung ? `, ${aktiv.warnung}` : ''}${denktJetzt ? ', denkt vor' : ''}`}
+        aria-label={`modell wählen, gerade ${aktiv.name}${aktiv.warnung ? `, ${aktiv.warnung}` : ''}${stufe === 'max' ? ', denkt maximal vor' : stufe === 'an' ? ', denkt vor' : ''}`}
         className="eni-modellwahl flex min-w-0 max-w-full items-center gap-1 py-1 text-[11px] transition-opacity disabled:opacity-40"
         style={{ color: 'var(--kreide)' }}
       >
@@ -114,8 +128,8 @@ export function EniModellwahl({
           passiert. Ein stiller Modus, der nur die Antwort verlangsamt, wäre
           genau die Sorte Geheimnis, die diese App sonst nicht hat.
         */}
-        {denktJetzt && (
-          <span className="shrink-0 whitespace-nowrap">· denkt</span>
+        {stufe !== 'aus' && (
+          <span className="shrink-0 whitespace-nowrap">{stufe === 'max' ? '· denkt max' : '· denkt'}</span>
         )}
         <IconCaretDown
           size={10}
@@ -213,54 +227,76 @@ export function EniModellwahl({
             )}
 
             {zeigeDenken && (
-              <motion.button
+              /*
+                Eine Gruppe mit eigener Überschrift: die Rasten sind Radios wie
+                die Modelle darüber, aber eine andere Frage. Ohne Gruppe läse
+                ein Screenreader „normal" als fünftes Modell.
+              */
+              <motion.div
                 variants={zeile}
-                type="button"
-                role="menuitemcheckbox"
-                aria-checked={denkt}
-                /*
-                  Das Menü bleibt beim Umschalten offen: man soll die Sanduhr
-                  umspringen sehen, statt vor einer geschlossenen Zeile zu
-                  raten, ob es angekommen ist. Dieselbe Regel wie im Kopfmenü.
-                */
-                onClick={onDenken}
-                className="eni-menue-zeile flex min-h-11 w-full items-start gap-2 px-3 py-2.5 text-left transition-colors hover:bg-grund"
+                role="group"
+                aria-label="erst nachdenken"
+                className="px-3 pb-2 pt-2"
               >
-                <span
-                  aria-hidden="true"
-                  className="mt-[1px] flex w-3 shrink-0 justify-center"
-                  style={{ color: denkt ? 'var(--kreide)' : 'var(--kreide-52)' }}
-                >
-                  <IconSanduhr size={12} />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-baseline justify-between gap-2">
-                    <span
-                      className="text-[14px] font-medium leading-tight"
-                      style={{ color: 'var(--kreide)' }}
-                    >
-                      erst nachdenken
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="shrink-0 text-[10px] leading-tight"
-                      style={{ color: denkt ? 'var(--kreide)' : 'var(--kreide-52)' }}
-                    >
-                      {denkt ? 'an' : 'aus'}
-                    </span>
+                <span className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="flex w-3 shrink-0 justify-center"
+                    style={{ color: stufe !== 'aus' ? 'var(--kreide)' : 'var(--kreide-52)' }}
+                  >
+                    <IconSanduhr size={12} />
                   </span>
-                  {/*
-                    Was es kostet, sagt der Anbieter selbst — bei DeepSeek ist
-                    das Geld, sonst nur Zeit. Ein Satz für alle wäre bei einem
-                    von dreien gelogen.
-                  */}
-                  {aktiv.denkHinweis !== '' && (
-                    <span className="block pt-0.5 text-[10px] leading-tight text-kreide-52">
-                      {aktiv.denkHinweis}
-                    </span>
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className="text-[14px] font-medium leading-tight"
+                    style={{ color: 'var(--kreide)' }}
+                  >
+                    erst nachdenken
+                  </span>
                 </span>
-              </motion.button>
+                {/*
+                  Dieselbe Form wie die Zeitfenster am Gewicht: eine Schiene,
+                  die gewählte Raste hebt sich ab und ist unterstrichen, damit
+                  es nicht nur an der Farbe hängt. Das Menü bleibt beim Tippen
+                  offen — man soll sie einrasten sehen.
+                */}
+                <span
+                  className="mt-2 grid gap-0.5 rounded-[10px] border border-linie bg-grund/75 p-0.5"
+                  style={{ gridTemplateColumns: `repeat(${rasten.length}, minmax(0, 1fr))` }}
+                >
+                  {rasten.map((raste) => {
+                    const dran = raste === stufe
+                    return (
+                      <button
+                        key={raste}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={dran}
+                        aria-label={`nachdenken: ${RASTE[raste]}`}
+                        onClick={() => onDenken(raste)}
+                        className={`flex min-h-11 items-center justify-center rounded-[10px] px-2 text-[13px] transition-colors duration-150 ${
+                          dran
+                            ? 'bg-flaeche-hoch font-bold underline decoration-2 underline-offset-4'
+                            : 'hover:text-kreide'
+                        }`}
+                        style={{ color: dran ? 'var(--kreide)' : 'var(--kreide-52)' }}
+                      >
+                        {RASTE[raste]}
+                      </button>
+                    )
+                  })}
+                </span>
+                {/*
+                  Was es kostet, sagt der Anbieter selbst — bei DeepSeek ist
+                  das Geld, sonst nur Zeit. Ein Satz für alle wäre bei einem
+                  von dreien gelogen.
+                */}
+                {denkHinweis !== '' && (
+                  <span className="block pt-1.5 text-[10px] leading-tight text-kreide-52">
+                    {denkHinweis}
+                  </span>
+                )}
+              </motion.div>
             )}
           </EniMenue>
         )}

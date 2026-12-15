@@ -17,15 +17,26 @@ import type { EniSpeicher, EniZeile } from './eniSpeicher'
  * unterscheiden, wo das Urteil herkommt. Nur eine Stelle unterscheidet: die
  * Zeile im Kopf, die sagt, was gerade laeuft. Sie muss die Wahrheit sagen.
  */
+/**
+ * Wie lange ENI vor der Antwort nachdenkt: die drei Rasten des Reglers.
+ * Dieselben Wörter wie `Denkstufe` in `_shared/eniAnbieter.ts`; ein
+ * gemeinsamer Import zöge Deno-Typen ins Bundle.
+ */
+export type Denkstufe = 'aus' | 'an' | 'max'
+
 /** ein anbieter, so wie die function ihn anbietet */
 export type AnbieterInfo = {
   id: string
   name: string
   modell: string
-  /** ob diese gegenstelle erst nachdenken kann. sonst steht der umschalter nicht da. */
+  /** ob diese gegenstelle erst nachdenken kann. sonst steht der regler nicht da. */
   denkbar: boolean
-  /** was unter dem umschalter steht, solange dieser anbieter dran ist */
+  /** was unter dem regler steht, solange dieser anbieter auf `an` steht */
   denkHinweis: string
+  /** ob der regler die raste `max` hat */
+  maxbar: boolean
+  /** was unter dem regler steht, solange er auf `max` steht */
+  maxHinweis: string
   /** warnung unter dem namen. leer heisst: keine. */
   warnung: string
 }
@@ -63,6 +74,8 @@ export type Antwortgeber = {
   anbieter: string | null
   /** ob dieser geber die gegenstelle erst nachdenken lässt */
   denkt: boolean
+  /** wie lange. fehlt bei gebern ohne gegenstelle, dann gilt `aus`. */
+  denkstufe?: Denkstufe
   /**
    * schreibt vorlage und urteil und gibt beide zurueck. `eni` ist null, wenn
    * ENI zu dieser vorlage nichts sagt; dann steht der grund in `hinweis`.
@@ -277,6 +290,10 @@ export async function modellBereit(): Promise<Modellstand> {
          */
         denkbar: eintrag.denkbar === true,
         denkHinweis: String(eintrag.denkHinweis ?? ''),
+        // Ein alter Server kennt die dritte Raste nicht. Dann bleibt der
+        // Regler bei zwei, statt `max` anzubieten, das als `an` ankäme.
+        maxbar: eintrag.denkbar === true && eintrag.maxbar === true,
+        maxHinweis: String(eintrag.maxHinweis ?? ''),
         // Ein alter Server kennt das Feld nicht. Dann steht keine Warnung da,
         // nie eine erfundene.
         warnung: String(eintrag.warnung ?? ''),
@@ -301,15 +318,22 @@ export async function modellBereit(): Promise<Modellstand> {
  * `anbieter` ist nur eine id. Adresse, Modellname und Schlüssel kennt
  * ausschließlich die Function; der Browser weiß von keinem davon.
  *
- * `denkt` ist genauso wenig: ein Ja oder Nein. Welchen Schalter das bei dieser
- * Gegenstelle umlegt und was er kostet, steht ebenfalls nur dort.
+ * `denkstufe` ist genauso wenig: eine von drei Rasten. Welchen Schalter das bei
+ * dieser Gegenstelle umlegt und was er kostet, steht ebenfalls nur dort.
+ * `denkt: true` geht daneben weiter mit, damit eine Function, die die Rasten
+ * noch nicht kennt, wenigstens normal nachdenkt.
  */
 export function modellAntwort(
   anbieter: string | null = null,
-  denkt = false
+  stufe: Denkstufe | boolean = 'aus'
 ): Antwortgeber {
+  const denkstufe: Denkstufe = stufe === true ? 'an' : stufe === false ? 'aus' : stufe
+  const denkt = denkstufe !== 'aus'
   /** was bei jeder vorlage mitgeht: die wahl und die stellung */
-  const wahl = { ...(anbieter ? { modell: anbieter } : {}), ...(denkt ? { denkt: true } : {}) }
+  const wahl = {
+    ...(anbieter ? { modell: anbieter } : {}),
+    ...(denkt ? { denkt: true, denkstufe } : {}),
+  }
 
   /** aus status und rumpf entweder eine antwort machen oder einen fehler werfen */
   const lies = (status: number, inhalt: Record<string, unknown>): Antwort => {
@@ -335,6 +359,7 @@ export function modellAntwort(
     art: 'modell',
     anbieter,
     denkt,
+    denkstufe,
     async antworte(chatId, text, _bisher, anhaenge, signal, onText, internet, onLage) {
       const { status, inhalt } = await rufe(
         {
@@ -464,16 +489,17 @@ export function merkeAnbieter(id: string) {
 }
 
 /**
- * Ob dieses Gerät zuletzt nachdenken ließ. Ohne eigenen Eintrag zählt die alte
- * Denk-Zeile: wer sie gewählt hatte, wollte das Denken und soll es behalten,
- * ohne es ein zweites Mal einzuschalten.
+ * Wie lange dieses Gerät zuletzt nachdenken ließ. Ohne eigenen Eintrag zählt
+ * die alte Denk-Zeile: wer sie gewählt hatte, wollte das Denken und soll es
+ * behalten, ohne es ein zweites Mal einzuschalten. `an` und `aus` stehen dort
+ * seit dem Schalter; `max` kam mit dem Regler dazu.
  */
-export function denkenGemerkt(): boolean {
+export function denkenGemerkt(): Denkstufe {
   const wert = gelesen(DENKT_KEY)
-  if (wert === null) return gelesen(ANBIETER_KEY) === ALTE_DENKZEILE
-  return wert === 'an'
+  if (wert === null) return gelesen(ANBIETER_KEY) === ALTE_DENKZEILE ? 'an' : 'aus'
+  return wert === 'an' || wert === 'max' ? wert : 'aus'
 }
 
-export function merkeDenken(an: boolean) {
-  gemerkt(DENKT_KEY, an ? 'an' : 'aus')
+export function merkeDenken(stufe: Denkstufe) {
+  gemerkt(DENKT_KEY, stufe)
 }

@@ -24,13 +24,16 @@ window.SpeechRecognition = class {start(){} stop(){} abort(){}};
 const api = {laden:async()=>({...STANDARD,rollen:[{id:'test',name:'Aajonus Vonderplanitz mit einem sehr langen Rollennamen',thema:'Ernährung',anweisung:'Test',aktiv:true}]}),speichern:async()=>{}};
 function App(){
  const [wartet,setWartet]=useState(false);
+ const [offen,setOffen]=useState(false);
+ const [stufe,setStufe]=useState('aus');
+ const modelle=[{id:'test',name:'deepseek 4.1 flash',modell:'m',denkbar:true,denkHinweis:'langsamer, dafür gründlicher.',maxbar:true,maxHinweis:'denkt bis zu zwei minuten, für schwere aufgaben.',warnung:''},{id:'zwei',name:'deepseek 4.1 unzensiert',modell:'m',denkbar:true,denkHinweis:'langsamer, dafür gründlicher.',maxbar:true,maxHinweis:'denkt bis zu zwei minuten, für schwere aufgaben.',warnung:'versuchsmodell, gibt interne anweisungen preis'}];
  return <main style={{height:'100dvh',display:'flex',flexDirection:'column',padding:16}}>
  <p style={{flex:1}}>ENI · Eingabevorschau mit Testdaten</p>
  <div style={{width:'100%',maxWidth:560,margin:'0 auto'}}>
  <EniEingabe gesperrt={wartet} onVorlegen={()=>setWartet(true)} onAbbrechen={wartet?()=>setWartet(false):undefined}
  anhaengenMoeglich anhaenge={[]} onAnhaengen={()=>{}} onAnhangEntfernen={()=>{}}
  rollenwahl={<EniRollenwahl kontoId={null} gesperrt={wartet} api={api}/>}
- modellwahl={<EniModellwahl anbieter={[{id:'test',name:'deepseek 4.1 flash',denkbar:true,denkHinweis:'',warnung:''}]} gewaehlt="test" denkt offen={false} gesperrt={wartet} onUmschalten={()=>{}} onSchliessen={()=>{}} onWaehlen={()=>{}} onDenken={()=>{}}/>}/>
+ modellwahl={<EniModellwahl anbieter={modelle} gewaehlt="test" denkstufe={stufe} offen={offen} gesperrt={wartet} onUmschalten={()=>setOffen((o)=>!o)} onSchliessen={()=>setOffen(false)} onWaehlen={()=>{}} onDenken={setStufe}/>}/>
  </div></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>);`)
@@ -73,10 +76,43 @@ createRoot(document.getElementById('root')!).render(<App/>);`)
     await page.getByRole('button', { name: /Rollen wählen/ }).click()
     const menue = await page.getByRole('menu', { name: 'ENI-Rollen' }).boundingBox()
     assert.ok(menue && menue.x >= 0 && menue.x + menue.width <= breite && menue.y >= 0, 'Rollenmenü bleibt im Bild')
+    await page.keyboard.press('Escape')
+    await page.mouse.click(5, 5)
+
+    // denkregler: drei rasten im modellmenue, jede ein daumen breit, alles im bild
+    await page.getByRole('button', { name: /modell wählen/ }).click()
+    const regler = page.getByRole('group', { name: 'erst nachdenken' })
+    await regler.waitFor()
+    // das menue zieht beim oeffnen leicht auf; gemessen wird erst, wenn es steht
+    for (let vorher = null, i = 0; i < 40; i++) {
+      const jetzt = JSON.stringify(await page.getByRole('menu', { name: 'modell' }).boundingBox())
+      if (jetzt === vorher) break
+      vorher = jetzt
+      await page.waitForTimeout(50)
+    }
+    const modellmenue = await page.getByRole('menu', { name: 'modell' }).boundingBox()
+    assert.ok(modellmenue && modellmenue.x >= 0 && modellmenue.x + modellmenue.width <= breite && modellmenue.y >= 0, 'Modellmenü bleibt im Bild')
+    const rasten = regler.getByRole('menuitemradio')
+    assert.deepEqual(await rasten.allTextContents(), ['aus', 'normal', 'max'])
+    for (const r of await rasten.all()) {
+      const b = await r.boundingBox()
+      assert.ok(b && b.width >= 43.9 && b.height >= 43.9, `jede Raste hat mindestens 44px Trefferfläche (${breite}px: ${JSON.stringify(b)})`)
+      assert.ok(b.x >= modellmenue.x && b.x + b.width <= modellmenue.x + modellmenue.width, 'Raste liegt im Menü')
+    }
+    await regler.getByRole('menuitemradio', { name: 'nachdenken: max' }).click()
+    assert.equal(await regler.getByRole('menuitemradio', { name: 'nachdenken: max' }).getAttribute('aria-checked'), 'true')
+    assert.equal(await page.getByText('denkt bis zu zwei minuten, für schwere aufgaben.').isVisible(), true)
+    assert.match(await page.getByRole('button', { name: /modell wählen/ }).textContent(), /· denkt max/)
+    // die rasten blenden ihre flaeche in 150 ms um; das bild zeigt den stand danach
+    await page.waitForTimeout(300)
+    const flaechen = await rasten.evaluateAll((knoepfe) => knoepfe.map((k) => getComputedStyle(k).backgroundColor))
+    assert.equal(new Set(flaechen).size, 2, 'genau eine Raste hebt sich ab')
+    assert.notEqual(flaechen[2], flaechen[0], 'die gewählte Raste hebt sich ab')
+    await page.screenshot({ path: new URL(`eni-denkregler-${breite}.png`, bilder).pathname })
     assert.deepEqual(fehler, [])
     await page.close()
   }
-  console.log('PASS: 320/375/390/430/1280px, 844/460px Höhe, lange Rolle, Mikrofon, Senden/Stoppen, Entwurf und Rollenmenü; keine Überlappung oder JS-Fehler.')
+  console.log('PASS: 320/375/390/430/1280px, 844/460px Höhe, lange Rolle, Mikrofon, Senden/Stoppen, Entwurf, Rollenmenü und Denkregler; keine Überlappung oder JS-Fehler.')
 } finally {
   await browser.close()
   await unlink(harness).catch(() => {})

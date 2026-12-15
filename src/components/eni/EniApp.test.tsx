@@ -53,6 +53,8 @@ function anbieterInfo(id: string, name: string): AnbieterInfo {
     modell: `modell/${id}`,
     denkbar: true,
     denkHinweis: 'langsamer, dafür gründlicher.',
+    maxbar: true,
+    maxHinweis: 'denkt bis zu zwei minuten, für schwere aufgaben.',
     warnung: '',
   }
 }
@@ -319,14 +321,14 @@ describe('ENI als eigene oberflaeche', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
 
     // ohne gemerkte wahl gilt der erste
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek', false)
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek', 'aus')
     expect(screen.getByText(/deepseek über supabase/i)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
     fireEvent.click(screen.getByRole('menuitemradio', { name: /ling 3\.0/i }))
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
 
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', false)
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', 'aus')
     expect(screen.getByText(/ling 3\.0 über supabase/i)).toBeInTheDocument()
     // das menü ist wieder zu. das sagt der knopf, nicht das DOM: die hülle
     // blendet aus und haengt so lange noch im dokument.
@@ -335,7 +337,7 @@ describe('ENI als eigene oberflaeche', () => {
     fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
     fireEvent.click(screen.getByRole('menuitemradio', { name: /deepseek 4\.1 unzensiert/i }))
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek-marin-unzensiert', false)
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek-marin-unzensiert', 'aus')
     expect(screen.getByText(/deepseek 4\.1 unzensiert über supabase/i)).toBeInTheDocument()
     expect(zu()).toBe(true)
   })
@@ -390,8 +392,11 @@ describe('ENI als eigene oberflaeche', () => {
     ).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
-    // und sichtbar steht sie im menü, obwohl es keine liste gibt
-    expect(screen.queryByRole('menuitemradio')).toBeNull()
+    // und sichtbar steht sie im menü, obwohl es keine liste gibt; was dort an
+    // radios steht, sind nur die rasten des denkreglers
+    expect(
+      screen.queryAllByRole('menuitemradio').filter((r) => !r.getAttribute('aria-label')?.startsWith('nachdenken:'))
+    ).toEqual([])
     expect(screen.getByText('versuchsmodell, gibt interne anweisungen preis')).toBeInTheDocument()
   })
 
@@ -416,24 +421,28 @@ describe('ENI als eigene oberflaeche', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
 
     // aus ist die vorgabe: ENI ist eine haltung, keine rechenaufgabe
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek', false)
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek', 'aus')
 
     fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
-    const schalter = screen.getByRole('menuitemcheckbox', { name: /erst nachdenken/i })
-    expect(schalter).toHaveAttribute('aria-checked', 'false')
-    fireEvent.click(schalter)
+    const regler = screen.getByRole('group', { name: 'erst nachdenken' })
+    const rasten = within(regler).getAllByRole('menuitemradio')
+    expect(rasten.map((r) => r.textContent)).toEqual(['aus', 'normal', 'max'])
+    expect(within(regler).getByRole('menuitemradio', { name: 'nachdenken: aus' }))
+      .toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(within(regler).getByRole('menuitemradio', { name: 'nachdenken: normal' }))
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
 
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek', true)
-    // das menü bleibt offen: man soll die sanduhr umspringen sehen
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek', 'an')
+    // das menü bleibt offen: man soll die raste einrasten sehen
     expect(zu()).toBe(false)
-    expect(screen.getByRole('menuitemcheckbox', { name: /erst nachdenken/i }))
+    expect(screen.getByRole('menuitemradio', { name: 'nachdenken: normal' }))
       .toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByText('langsamer, dafür gründlicher.')).toBeInTheDocument()
 
     // und die stellung bleibt beim wechsel stehen — zwei fragen, zwei antworten
     fireEvent.click(screen.getByRole('menuitemradio', { name: /ling 3\.0/i }))
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', true)
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', 'an')
     // die zeile an der eingabe sagt es, ohne dass man das menü öffnen muss
     expect(screen.getByRole('button', { name: /modell wählen.*denkt vor/i })).toBeInTheDocument()
 
@@ -441,7 +450,65 @@ describe('ENI als eigene oberflaeche', () => {
     cleanup()
     zeigen()
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', true)
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', 'an')
+  })
+
+  it('stellt den regler auf max, sagt es an der eingabe und merkt es sich', async () => {
+    vi.useFakeTimers()
+    const baue = vi.fn(() => ({ art: 'modell', anbieter: null, denkt: false }) as unknown as any)
+    const zeigen = () =>
+      render(
+        <EniApp
+          speicher={lokalerEniSpeicher('erijon')}
+          onZurueck={vi.fn()}
+          pruefeModell={() => Promise.resolve({ bereit: true, anbieter: [anbieterInfo('deepseek-marin', 'deepseek 4.1 flash')] })}
+          baueGeber={baue}
+        />
+      )
+    zeigen()
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+
+    fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'nachdenken: max' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek-marin', 'max')
+    expect(screen.getByText('denkt bis zu zwei minuten, für schwere aufgaben.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /modell wählen.*denkt maximal vor/i })).toHaveTextContent('· denkt max')
+    expect(localStorage.getItem('eni.denkt')).toBe('max')
+
+    cleanup()
+    zeigen()
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'deepseek-marin', 'max')
+  })
+
+  it('bietet max nur an, wo der server es kann, und zeigt dann normal', async () => {
+    vi.useFakeTimers()
+    localStorage.setItem('eni.denkt', 'max')
+    render(
+      <EniApp
+        speicher={lokalerEniSpeicher('erijon')}
+        onZurueck={vi.fn()}
+        pruefeModell={() =>
+          Promise.resolve({
+            bereit: true,
+            anbieter: [{ ...anbieterInfo('deepseek', 'deepseek'), maxbar: false, maxHinweis: '' }],
+          })
+        }
+        baueGeber={vi.fn(() => ({ art: 'modell', anbieter: null, denkt: false }) as unknown as any)}
+      />
+    )
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+
+    fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
+    const regler = screen.getByRole('group', { name: 'erst nachdenken' })
+    expect(within(regler).getAllByRole('menuitemradio').map((r) => r.textContent)).toEqual(['aus', 'normal'])
+    // gemerkt war max; ankommen wuerde normal, also steht normal da
+    expect(within(regler).getByRole('menuitemradio', { name: 'nachdenken: normal' }))
+      .toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: /modell wählen/i })).toHaveTextContent('· denkt')
+    expect(screen.getByRole('button', { name: /modell wählen/i })).not.toHaveTextContent('max')
   })
 
   it('übernimmt die alte denk-zeile als modell plus stellung', async () => {
@@ -468,7 +535,7 @@ describe('ENI als eigene oberflaeche', () => {
     )
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
 
-    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', true)
+    expect(baue).toHaveBeenLastCalledWith(true, expect.anything(), 'ling', 'an')
   })
 
   it('legt das wort am rückweg unter 416 pixeln ab, damit der kopf nicht überläuft', async () => {
@@ -517,9 +584,9 @@ describe('ENI als eigene oberflaeche', () => {
 
     // bei einem einzigen schlüssel ist die stellung die einzige offene frage
     fireEvent.click(screen.getByRole('button', { name: /modell wählen/i }))
-    expect(screen.getByRole('menuitemcheckbox', { name: /erst nachdenken/i })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'erst nachdenken' })).toBeInTheDocument()
     // die liste selbst bleibt weg: eine wahl mit einer möglichkeit ist keine
-    expect(screen.queryByRole('menuitemradio')).toBeNull()
+    expect(screen.queryByRole('menuitemradio', { name: /ling 3\.0/i })).toBeNull()
   })
 
   it('trägt oben rechts nur noch das menü und den neuen chat', async () => {

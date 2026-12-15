@@ -8,7 +8,9 @@ import {
   type ModellAnfrage,
 } from '../_shared/eniModell.ts'
 import type { Gegenstelle } from '../_shared/eniAnbieter.ts'
+import { mitDenkschluss } from '../_shared/eniDenken.ts'
 import {
+  GESAMTFRIST_MS,
   mitWiederholung,
   Nochmal,
   retryAfter,
@@ -50,7 +52,7 @@ const FRIST_MS = 60_000
 type ChatAntwort = {
   choices?: Array<{
     finish_reason?: string
-    message?: { content?: string }
+    message?: { content?: string; reasoning?: string; reasoning_content?: string }
   }>
   /**
    * OpenRouter legt einen Fehler auch mal in einen 200er-Rumpf, statt ihn im
@@ -59,11 +61,16 @@ type ChatAntwort = {
   error?: { message?: string; code?: number }
 }
 
-async function einVersuch(
+/**
+ * Ein einzelner Aufruf. Frist, Abbruch und Denkgrenze stecken schon in
+ * `signal`; das setzt `mitDenkschluss` (`_shared/eniDenken.ts`) zusammen.
+ */
+async function einAufruf(
   anfrage: ModellAnfrage,
   anbieter: Gegenstelle,
   schluessel: string,
-  fristMs: number
+  signal: AbortSignal,
+  onDenken: (teil: string) => void
 ): Promise<string> {
   const antwort = await fetch(anbieter.endpunkt, {
     method: 'POST',
@@ -71,7 +78,7 @@ async function einVersuch(
       authorization: `Bearer ${schluessel}`,
       'content-type': 'application/json',
     },
-    signal: anfrage.signal ? AbortSignal.any([anfrage.signal, AbortSignal.timeout(fristMs)]) : AbortSignal.timeout(fristMs),
+    signal,
     body: JSON.stringify({
       model: anbieter.modell,
       ...(anfrage.onText ? { stream: true } : {}),
@@ -140,7 +147,7 @@ async function einVersuch(
 
   if (anfrage.onText && antwort.headers.get('content-type')?.includes('text/event-stream')) {
     if (!antwort.body) throw new Error('Leerer Modellstream')
-    return liesModellStrom(antwort.body, anfrage.onText)
+    return liesModellStrom(antwort.body, anfrage.onText, onDenken)
   }
   let inhalt: ChatAntwort
   try {
@@ -158,6 +165,8 @@ async function einVersuch(
     throw new Error(was)
   }
   const wahl = inhalt.choices?.[0]
+  const gedacht = wahl?.message?.reasoning ?? wahl?.message?.reasoning_content
+  if (typeof gedacht === 'string' && gedacht) onDenken(gedacht)
 
   if (wahl?.finish_reason === 'content_filter') {
     const fehler = new Error('vom filter abgelehnt')
@@ -177,7 +186,8 @@ async function einVersuch(
 
   // Leer und nicht abgeschnitten heisst: die Gegenstelle hat den Zug verpasst.
   // Bei `length` waere es kein Verpassen, sondern ein volles Denkbudget, und
-  // ein zweiter Versuch endete genauso — der geht deshalb als leer durch.
+  // ein zweiter Versuch endete genauso — der geht deshalb als leer durch, und
+  // `mitDenkschluss` macht aus den Ueberlegungen noch eine Antwort.
   if (gesagt.trim() === '' && wahl?.finish_reason !== 'length') {
     throw new Nochmal(`${anbieter.id} antwortet leer`)
   }
@@ -186,12 +196,32 @@ async function einVersuch(
 }
 
 /**
+ * Ein Versuch: ein Aufruf, bei Vordenken mit Denkgrenze. Ist die Denkzeit um,
+ * bevor die Antwort anfaengt, schreibt ein zweiter Aufruf ohne Vordenken sie
+ * aus den bisherigen Ueberlegungen.
+ */
+const einVersuch = (
+  anfrage: ModellAnfrage,
+  anbieter: Gegenstelle,
+  schluessel: string,
+  fristMs: number
+): Promise<string> =>
+  mitDenkschluss(
+    (a, g, signal, onDenken) => einAufruf(a, g, schluessel, signal, onDenken),
+    anfrage,
+    anbieter,
+    fristMs
+  )
+
+/**
  * Das Modell rufen und bei einem voruebergehenden Fehler noch einmal. Wann das
  * gilt und wie lange gewartet wird, steht in `_shared/eniWiederholung.ts`.
  */
 const rufeModell = (anfrage: ModellAnfrage, anbieter: Gegenstelle, schluessel: string) =>
   mitWiederholung((frist) => einVersuch(anfrage, anbieter, schluessel, frist), {
-    fristMs: FRIST_MS,
+    // wer vordenkt, bekommt die frist seiner stufe (`DENK_FRIST_MS`)
+    fristMs: anbieter.fristMs ?? FRIST_MS,
+    ...(anbieter.fristMs ? { gesamtfristMs: Math.max(anbieter.fristMs, GESAMTFRIST_MS) } : {}),
     signal: anfrage.signal,
     protokoll: (was) => console.log(`eni: ${was}`),
   })

@@ -14,6 +14,32 @@ function strom(text: string) {
   });
 }
 describe("ENI Streaming", () => {
+  it("reicht ueberlegungen getrennt weiter und laesst sie nie in den text", async () => {
+    const teile: string[] = [];
+    const gedacht: string[] = [];
+    const text = await liesModellStrom(
+      strom(
+        'data: {"choices":[{"delta":{"reasoning":"p = 0,03. "}}]}\n\n' +
+          'data: {"choices":[{"delta":{"reasoning_content":"n = 5."}}]}\n\n' +
+          'data: {"choices":[{"delta":{"content":"85,9 %"},"finish_reason":"stop"}]}\n\ndata: [DONE]\n',
+      ),
+      (teil) => teile.push(teil),
+      (teil) => gedacht.push(teil),
+    );
+    expect(text).toBe("85,9 %");
+    expect(teile).toEqual(["85,9 %"]);
+    expect(gedacht).toEqual(["p = 0,03. ", "n = 5."]);
+  });
+  it("gibt leer zurueck, wenn nur gedacht wurde und das budget alle war", async () => {
+    const gedacht: string[] = [];
+    const text = await liesModellStrom(
+      strom('data: {"choices":[{"delta":{"reasoning":"lange"},"finish_reason":"length"}]}\n\ndata: [DONE]\n'),
+      () => {},
+      (teil) => gedacht.push(teil),
+    );
+    expect(text).toBe("");
+    expect(gedacht).toEqual(["lange"]);
+  });
   it("liest UTF8 auch bei getrennten Umlauten und transportiert Teile sofort", async () => {
     const teile: string[] = [];
     const text = await liesModellStrom(

@@ -13,6 +13,26 @@ function vorbereiten(response: Response) {
   vi.stubGlobal('fetch', vi.fn(async () => response))
 }
 describe('ENI client streaming protocol', () => {
+  it('schickt die raste des denkreglers und fuer alte functions daneben denkt', async () => {
+    const fertig = { typ: 'fertig', status: 200, inhalt: { mensch, eni: { ...mensch, id: 'e1', rolle: 'eni', text: 'x' } } }
+    vorbereiten(antwort([{ typ: 'mensch', mensch }, fertig]))
+    const rumpf = async (geber: ReturnType<typeof modellAntwort>) => {
+      const abruf = vi.mocked(fetch)
+      abruf.mockClear()
+      abruf.mockResolvedValueOnce(antwort([{ typ: 'mensch', mensch }, fertig]))
+      await geber.antworte('c1', 'Hallo', [], [], undefined, () => {})
+      return JSON.parse(String((abruf.mock.calls[0]![1] as RequestInit).body))
+    }
+
+    expect(await rumpf(modellAntwort('deepseek-marin', 'max'))).toMatchObject({ modell: 'deepseek-marin', denkt: true, denkstufe: 'max' })
+    expect(await rumpf(modellAntwort('deepseek-marin', 'an'))).toMatchObject({ denkt: true, denkstufe: 'an' })
+    const aus = await rumpf(modellAntwort('deepseek-marin', 'aus'))
+    expect(aus).not.toHaveProperty('denkt')
+    expect(aus).not.toHaveProperty('denkstufe')
+    // ein alter aufrufer mit boolean bekommt normales denken
+    expect(await rumpf(modellAntwort('deepseek-marin', true))).toMatchObject({ denkstufe: 'an' })
+    expect(modellAntwort('deepseek-marin', 'max')).toMatchObject({ denkt: true, denkstufe: 'max' })
+  })
   it('beendet eine hängende Anfrage mit einer sichtbaren Zeitüberschreitung', async () => {
     vi.useFakeTimers()
     vorbereiten(antwort([]))

@@ -17,7 +17,7 @@ import {
   NACHHOLBAR,
   stimmenprobeAntwort,
 } from '../../lib/eniAntwort'
-import type { AnbieterInfo, Antwortgeber, Lage, Modellstand } from '../../lib/eniAntwort'
+import type { AnbieterInfo, Antwortgeber, Denkstufe, Lage, Modellstand } from '../../lib/eniAntwort'
 import {
   bereiteVor,
   bildAdressen as holeBildAdressen,
@@ -59,7 +59,7 @@ type Props = {
     bereit: boolean,
     speicher: EniSpeicher,
     anbieter: string | null,
-    denkt: boolean
+    denkstufe: Denkstufe
   ) => Antwortgeber
   initialDuellStand?: DuellKontext | null
   /**
@@ -73,8 +73,8 @@ const STANDARD_GEBER = (
   bereit: boolean,
   speicher: EniSpeicher,
   anbieter: string | null,
-  denkt: boolean
-): Antwortgeber => (bereit ? modellAntwort(anbieter, denkt) : stimmenprobeAntwort(speicher))
+  denkstufe: Denkstufe
+): Antwortgeber => (bereit ? modellAntwort(anbieter, denkstufe) : stimmenprobeAntwort(speicher))
 
 /**
  * Was dasteht, solange noch kein satz da ist.
@@ -83,10 +83,25 @@ const STANDARD_GEBER = (
  * genau diese unterscheidung ist das, was die stille erklärt: fünf auszüge
  * mehr im systemtext sind fünf auszüge, die erst gelesen werden wollen.
  */
-const lageText = (schritt: Lage['schritt'], anzahl: number) => {
+const lageText = (schritt: Lage['schritt'], anzahl: number, denkstufe: Denkstufe) => {
   if (schritt === 'sucht') return 'ENI sucht im Internet …'
   if (schritt === 'gefunden') return `${anzahl} ${anzahl === 1 ? 'Quelle' : 'Quellen'} gefunden`
+  /*
+    Auf max sind zwei Minuten Stille kein Hänger, sondern bestellt. Das soll
+    dastehen, sonst tippt man nach dreißig Sekunden auf Stopp.
+  */
+  if (denkstufe === 'max') return anzahl > 0 ? 'ENI liest und denkt gründlich nach …' : 'ENI denkt gründlich nach …'
   return anzahl > 0 ? 'ENI liest und denkt nach …' : 'ENI denkt nach …'
+}
+
+/**
+ * Welche Raste bei diesem Anbieter wirklich gilt. Die Function rechnet
+ * genauso herunter; hier steht es, damit Zeile und Wartetext nicht mehr
+ * versprechen, als ankommt.
+ */
+const wirksameStufe = (stufe: Denkstufe, aktiv: AnbieterInfo | undefined): Denkstufe => {
+  if (!aktiv?.denkbar) return 'aus'
+  return stufe === 'max' && !aktiv.maxbar ? 'an' : stufe
 }
 
 export function EniApp({
@@ -149,12 +164,13 @@ export function EniApp({
   const [anbieter, setAnbieter] = useState<AnbieterInfo[]>([])
   const [gewaehlt, setGewaehlt] = useState<string | null>(null)
   /**
-   * Ob die Gegenstelle erst nachdenken soll. Gilt für alle Modelle, die es
-   * können, und bleibt beim Wechsel stehen: die Frage „wer spricht" und die
-   * Frage „nimmt er sich Zeit" sind zwei verschiedene, und wer einmal gesagt
-   * hat, dass er lieber wartet, meint das nicht nur für eine Stimme.
+   * Wie lange die Gegenstelle erst nachdenken soll: aus, an oder max. Gilt
+   * für alle Modelle, die es können, und bleibt beim Wechsel stehen: die Frage
+   * „wer spricht" und die Frage „nimmt er sich Zeit" sind zwei verschiedene,
+   * und wer einmal gesagt hat, dass er lieber wartet, meint das nicht nur für
+   * eine Stimme.
    */
-  const [denkt, setDenkt] = useState(false)
+  const [denkstufe, setDenkstufe] = useState<Denkstufe>('aus')
   /**
    * Woran ENI gerade ist, solange kein textstück da ist.
    *
@@ -268,7 +284,7 @@ export function EniApp({
       const wahl = gueltig ? gemerkt : (stand.anbieter[0]?.id ?? null)
       const denkWahl = denkenGemerkt()
       setGewaehlt(wahl)
-      setDenkt(denkWahl)
+      setDenkstufe(denkWahl)
       setGeber(baueGeber(stand.bereit, speicher, wahl, denkWahl))
     })()
     return () => {
@@ -283,24 +299,25 @@ export function EniApp({
       if (id === gewaehlt) return
       merkeAnbieter(id)
       setGewaehlt(id)
-      setGeber(baueGeber(true, speicher, id, denkt))
+      setGeber(baueGeber(true, speicher, id, denkstufe))
     },
-    [baueGeber, denkt, gewaehlt, speicher]
+    [baueGeber, denkstufe, gewaehlt, speicher]
   )
 
   /**
-   * Das Vordenken umlegen. Das Menü bleibt dabei offen — man soll die Sanduhr
-   * umspringen sehen. Geschrieben wird nichts: es gilt ab der nächsten Vorlage,
+   * Den Denkregler stellen. Das Menü bleibt dabei offen — man soll die Raste
+   * einrasten sehen. Geschrieben wird nichts: es gilt ab der nächsten Vorlage,
    * und was schon im Verlauf steht, bleibt so, wie es gesagt wurde.
    */
-  const schalteDenken = useCallback(() => {
-    setDenkt((vorher) => {
-      const jetzt = !vorher
-      merkeDenken(jetzt)
-      setGeber(baueGeber(true, speicher, gewaehlt, jetzt))
-      return jetzt
-    })
-  }, [baueGeber, gewaehlt, speicher])
+  const stelleDenken = useCallback(
+    (stufe: Denkstufe) => {
+      if (stufe === denkstufe) return
+      merkeDenken(stufe)
+      setDenkstufe(stufe)
+      setGeber(baueGeber(true, speicher, gewaehlt, stufe))
+    },
+    [baueGeber, denkstufe, gewaehlt, speicher]
+  )
 
   const lieseVor = useCallback(
     (zeile: EniZeile) => {
@@ -1085,7 +1102,15 @@ export function EniApp({
             feldBelegt={feldBelegt}
             aktionenGesperrt={prueft}
             duellStand={duellStand}
-            wartetext={lage ? lageText(lage.schritt, lage.quellen.length) : undefined}
+            wartetext={
+              lage
+                ? lageText(
+                    lage.schritt,
+                    lage.quellen.length,
+                    wirksameStufe(denkstufe, anbieter.find((eintrag) => eintrag.id === gewaehlt) ?? anbieter[0])
+                  )
+                : undefined
+            }
             onAktion={backend ? fuehreAus : undefined}
           />
           {hinweis && (
@@ -1172,13 +1197,13 @@ export function EniApp({
               <EniModellwahl
                 anbieter={modus === 'modell' ? anbieter : []}
                 gewaehlt={gewaehlt}
-                denkt={denkt}
+                denkstufe={denkstufe}
                 offen={wahlOffen}
                 gesperrt={prueft}
                 onUmschalten={() => setWahlOffen((vorher) => !vorher)}
                 onSchliessen={() => setWahlOffen(false)}
                 onWaehlen={waehleAnbieter}
-                onDenken={schalteDenken}
+                onDenken={stelleDenken}
               />
             }
           />
