@@ -154,4 +154,22 @@ describe('formeln im fliesstext finden', () => {
     expect(siehtAusWieText('\\frac{\\text{Masse}}{V}')).toBe(false)
     expect(siehtAusWieText(', dann 10')).toBe(true)
   })
+
+  it('nimmt woerter einer formalen sprache als formel, nicht als satz', () => {
+    // informatik: grammatiken und woerter ueber {a, b, c}
+    expect(siehtAusWieText('aaabc')).toBe(false)
+    expect(siehtAusWieText('aaababab')).toBe(false)
+    expect(siehtAusWieText('S \\to aaPc')).toBe(false)
+    expect(siehtAusWieText('aaabc \\notin K')).toBe(false)
+    expect(zerlegeInline('In $aaabc$ fehlt ein $ab$.')).toEqual([
+      { art: 'text', text: 'In ' },
+      { art: 'formel', quelle: 'aaabc', roh: '$aaabc$' },
+      { art: 'text', text: ' fehlt ein ' },
+      { art: 'formel', quelle: 'ab', roh: '$ab$' },
+      { art: 'text', text: '.' },
+    ])
+    // ein satz mit geldbetraegen bleibt text, auch mit kurzen woertern darin
+    expect(zerlegeInline('kostet $5 und der Rest kostet 3$.')).toEqual([{ art: 'text', text: 'kostet $5 und der Rest kostet 3$.' }])
+    expect(siehtAusWieText('5 und Masse 10')).toBe(true)
+  })
 })

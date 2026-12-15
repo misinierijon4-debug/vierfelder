@@ -307,6 +307,9 @@ export function fuerDieStimme(text: string): string {
     .replace(/^\s{0,3}[-*+]\s+/gm, '')
     // eine trennlinie wuerde als drei bindestriche gesprochen
     .replace(/^\s{0,3}([-*_])\s*(?:\1\s*){2,}$/gm, '')
+    // karten und kaesten bei schulaufgaben (src/lib/eniSchule.ts): die
+    // doppelpunkte fallen, „aufgabe 1a“ oder „merke“ bleibt als wort stehen
+    .replace(/^\s{0,3}:{3,}[ \t]*/gm, '')
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim()

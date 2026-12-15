@@ -2249,3 +2249,54 @@ inzwischen eingetragen haben, steht dann schon da. Wer die app für einen haken
 öffnet, lädt kein essen mehr. Solange der code noch fehlt, steht der kopf der
 karte als platzhalter da. Fehlt die tabelle, sagt die karte das, statt einen
 leeren tab zu zeigen.
+
+## 54. Nachtrag: ENI löst arbeitsblätter als karten (15.12.2026)
+
+Erijons wunsch: ENI soll im unterricht so nutzbar sein wie ChatGPT mit einem
+foto vom arbeitsblatt. Bis dahin kam fast immer fließtext. Die formeln waren
+nicht das problem, `aligned` und `\Rightarrow` konnte der formelsetzer schon.
+Der prompt hielt ENI vom gegenteil ab: LESBARKEIT verlangt gesprochene sätze
+und überschriften nur bei langen antworten, und für arbeitsblätter stand
+nirgends etwas. Der neue block SCHULE in `eniCharakter.ts` geht dort der
+längenregel vor.
+
+**Container in markdown, kein JSON.** ENI schreibt `:::aufgabe 1a Titel`, darin
+`:::merke`, `:::achtung`, `:::tipp`, `:::melden` und `:::ergebnis richtig|falsch`,
+jeweils mit einer zeile `:::` am ende. Beim diagramm ist JSON richtig, hier
+nicht: jeder backslash einer ableitung stünde doppelt da, und ein schnelles
+modell verschluckt genau das. Vergisst ENI ein zeichen, bleibt lesbarer text
+stehen; eine neue aufgabe schließt die offene, ein kasten den offenen kasten,
+und im strom steht eine halbe karte schon als karte da (`src/lib/eniSchule.ts`).
+
+**Nur die karte hat einen rahmen.** Eine aufgabe ist eine fläche mit haarlinie,
+wie ENIs vorschlagskarte, mit der nummer vom blatt vor dem titel. Kästen sind
+eine linie links und eine spur fläche, ohne rahmen ringsum; so sieht man auch
+in einer langen antwort, was zu welcher aufgabe gehört. Ihre namen sind
+etiketten und deshalb klein, der inhalt ist ENIs rede.
+
+**Farbe nur für ein urteil.** Grün (`--richtig`) heißt „stimmt“, rot
+(`--falsch`) „stimmt nicht“ und markiert den typischen fehler. Merke, tipp und
+„wenn du drankommst“ unterscheidet ihr name, nicht ihre farbe; gold und petrol
+bleiben den beiden personen. Neben dem zeichen steht das wort, damit das urteil
+nicht an der farbe allein hängt. Beide töne liegen auf grund und fläche über
+6:1. Die regel aus abschnitt 25, dass eine schlechte note keine signalfarbe
+bekommt, bleibt: hier wird eine lösung bewertet, nicht die person.
+
+**Eine leiste zum springen.** Ab zwei aufgaben steht über der ersten eine
+reihe knöpfe `1a 1b 1c`. Sie klebt oben im gespräch, solange die antwort zu
+sehen ist, und hebt die aufgabe hervor, die gerade oben steht. Im unterricht
+ist die klasse bei 2b, und niemand will dafür durch 1a bis 2a scrollen. Die
+karte landet beim springen direkt unter der leiste (48 px abstand bei 45 px
+leiste), sonst blitzte dazwischen die kante der vorigen karte auf.
+
+**„wenn du drankommst“.** Ein satz in schülersprache, den man laut sagen kann.
+Er ist der einzige kasten, der nicht erklärt, sondern beim mitmachen hilft.
+
+**Wörter einer formalen sprache sind formeln.** `siehtAusWieText` hielt jedes
+wort ab vier buchstaben für einen satz, als schutz vor geldbeträgen mit `$`.
+`$aaabc$` oder `$S \to aaPc$` blieben deshalb roh. Wörter nur aus a bis d,
+x bis z und großbuchstaben gelten jetzt als formel, und ein befehl wie `\to`
+macht den inhalt immer zur formel.
+
+Kopieren und vorlesen nehmen die doppelpunkte heraus: aus `:::aufgabe 1a` wird
+„Aufgabe 1a“. Prüfung im browser: `scripts/check-eni-schule-browser.mjs`.

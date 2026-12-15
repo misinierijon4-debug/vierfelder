@@ -303,6 +303,12 @@ describe('was gesprochen wird, ist nicht was geschrieben steht', () => {
     expect(fuerDieStimme('ein `wert` im satz')).toBe('ein wert im satz')
   })
 
+  it('liest bei schulaufgaben die namen der karten, nicht die doppelpunkte', () => {
+    expect(fuerDieStimme(':::aufgabe 1a Ableitungen\nSchritt.\n:::ergebnis richtig\naac gehört dazu.\n:::\n:::')).toBe(
+      'aufgabe 1a Ableitungen\nSchritt.\nergebnis richtig\naac gehört dazu.'
+    )
+  })
+
   it('lässt einen unterstrich im wort in ruhe', () => {
     expect(fuerDieStimme('die spalte chat_id ist gemeint')).toBe('die spalte chat_id ist gemeint')
   })

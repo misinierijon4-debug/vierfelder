@@ -1,6 +1,7 @@
 import { audioWarteschlange, weckeAudioStrom } from './eniAudioStrom'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { rufeEniFunktion } from './eniAntwort'
+import { ohneSchulzeichen } from './eniSchule'
 
 /**
  * ENIs stimme.
@@ -437,7 +438,8 @@ export function useStimme(): Stimme {
        * nichts — genau deshalb steht es hier unbedingt.
        */
       synth.resume()
-      const stuecke = teileFuerStimme(text)
+      // aus `:::aufgabe 1a` wird „Aufgabe 1a“, die schliessenden `:::` fallen weg
+      const stuecke = teileFuerStimme(ohneSchulzeichen(text))
       if (stuecke.length === 0) {
         laufendeRef.current = null
         setSpricht(null)

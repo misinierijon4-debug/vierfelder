@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { EASE } from '../../lib/motion'
 import {
@@ -23,6 +23,16 @@ import { EniAktionKarte } from './EniAktionKarte'
 import type { EniAktion } from '../../lib/eniAktion'
 import { ABGESETZT_AUF, ABGESETZT_ZU, formelZuMathml, zerlegeInline, type MathKnoten } from '../../lib/eniFormel'
 import { EniMarke } from './EniMarke'
+import { AufgabenKarte, AufgabenLeiste, ErgebnisMarke, SchulKasten } from './EniSchule'
+import {
+  istSchulzeile,
+  leistenNamen,
+  ohneSchulzeichen,
+  teileSchulbloecke,
+  type KastenSorte,
+  type SchulTeil,
+  type Urteil,
+} from '../../lib/eniSchule'
 
 const TAGESDATUM = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long' })
 const UHRZEIT = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' })
@@ -104,7 +114,7 @@ export function EniStrom({
   }, [])
 
   const kopiere = async (zeile: EniZeile) => {
-    if (!(await kopiereText(zeile.text))) return
+    if (!(await kopiereText(ohneSchulzeichen(zeile.text)))) return
     setKopiert(zeile.id)
     if (kopierTimer.current) clearTimeout(kopierTimer.current)
     kopierTimer.current = setTimeout(() => setKopiert(null), 1_600)
@@ -297,6 +307,10 @@ type Block =
   | { art: 'formel'; text: string }
   | { art: 'aktion'; text: string }
   | { art: 'tabelle'; kopf: string[]; ausrichtung: Ausrichtung[]; zeilen: string[][] }
+  // schulaufgaben, siehe src/lib/eniSchule.ts
+  | { art: 'aufgabe'; nummer: string; titel: string; kinder: Block[] }
+  | { art: 'kasten'; sorte: KastenSorte; kinder: Block[] }
+  | { art: 'ergebnis'; urteil: Urteil; kinder: Block[] }
 
 /**
  * Ein Kernsatz steht als Schlagzeile: gross, halbfett, in Displayschrift. Das
@@ -315,7 +329,7 @@ function hatStruktur(text: string): boolean {
   return text.split('\n').some((roh) => {
     const zeile = roh.trim()
     return CODEBLOCK_START.test(roh) || UEBERSCHRIFT.test(zeile) || TRENNER.test(zeile) || AUFZAEHLUNG.test(zeile) || NUMMER.test(zeile) ||
-      TABELLEN_TRENNER.test(zeile) || ABGESETZT_AUF.test(zeile)
+      TABELLEN_TRENNER.test(zeile) || ABGESETZT_AUF.test(zeile) || istSchulzeile(zeile)
   })
 }
 
@@ -407,7 +421,7 @@ function istTabellenZeile(zeile: string): boolean {
  * Tabellen. Eine noch offene Formel bleibt beim Streamen Text, bis ihr Ende
  * da ist; eine Tabelle braucht ihre Trennzeile, sonst ist sie keine.
  */
-function teileInBloecke(text: string): Block[] {
+function teileFlach(text: string): Block[] {
   const bloecke: Block[] = []
   let textzeilen: string[] = []
   let fence: { sprache: string; zeilen: string[] } | null = null
@@ -499,6 +513,23 @@ function teileInBloecke(text: string): Block[] {
 }
 
 /**
+ * Erst die Container der Schulaufgaben (Karte, Kasten, Ergebnis), darin und
+ * dazwischen die flache Zerlegung. Ohne Container ist das Ergebnis dasselbe
+ * wie vorher.
+ */
+function teileInBloecke(text: string): Block[] {
+  const ausTeil = (teil: SchulTeil): Block[] => {
+    if (teil.art === 'text') return teileFlach(teil.text)
+    const kinder = teil.kinder.flatMap(ausTeil)
+    const kopf = teil.kopf
+    if (kopf.art === 'aufgabe') return [{ art: 'aufgabe', nummer: kopf.nummer, titel: kopf.titel, kinder }]
+    if (kopf.art === 'ergebnis') return [{ art: 'ergebnis', urteil: kopf.urteil, kinder }]
+    return [{ art: 'kasten', sorte: kopf.sorte, kinder }]
+  }
+  return teileSchulbloecke(text).flatMap(ausTeil)
+}
+
+/**
  * Ein MathML-Baum als React-Elemente. React legt alles unter `<math>` im
  * MathML-Namensraum an; der Browser setzt es mit seiner eigenen Mathematik.
  * Die `data-`-Merker des Uebersetzers bleiben draussen.
@@ -551,6 +582,8 @@ function StrukturierterText({
   /** wie vorschlaege aus ```aktion-bloecken ausgefuehrt werden; fehlt im laufenden strom */
   aktion?: { nachrichtId: string; erstellt: string; ausfuehren: (aktion: EniAktion, id: string) => Promise<void> }
 }) {
+  // vor dem fruehen ausstieg unten: hooks stehen immer in derselben reihenfolge
+  const kennung = useId()
   const absaetze = text.split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean)
   const istKurz = absaetze.length <= 1 && istKernsatz(text) && !hatStruktur(text)
 
@@ -571,149 +604,183 @@ function StrukturierterText({
   // die stelle jedes vorschlags in der nachricht, fuer seine feste id
   let aktionNr = 0
 
-  return (
-    <div className="space-y-4">
-      {bloecke.map((block, idx) => {
-        if (block.art === 'aktion') {
-          const nr = aktionNr++
-          return aktion ? (
-            <EniAktionKarte
-              key={idx}
-              quelle={block.text}
-              nachrichtId={aktion.nachrichtId}
-              nr={nr}
-              erstellt={aktion.erstellt}
-              ausfuehren={aktion.ausfuehren}
-            />
-          ) : (
-            <p key={idx} className="text-[13px] leading-snug text-kreide-60">
-              ENI bereitet einen vorschlag vor …
-            </p>
-          )
-        }
+  // ab zwei aufgaben steht ueber der ersten eine leiste zum springen
+  const nummern = bloecke.flatMap((block) => (block.art === 'aufgabe' ? [block.nummer] : []))
+  const zielId = (pos: number) => `${kennung}-aufgabe-${pos}`
+  const leiste =
+    nummern.length >= 2 ? leistenNamen(nummern).map((name, pos) => ({ id: zielId(pos), name })) : null
+  let aufgabeNr = 0
 
-        if (block.art === 'diagramm') {
-          return <EniDiagramm key={idx} quelltext={block.text} />
-        }
+  // `oben`: der block steht direkt in der antwort, nicht in einer karte
+  const zeichne = (block: Block, idx: number, oben: boolean): React.ReactNode => {
+    if (block.art === 'aufgabe') {
+      const pos = aufgabeNr++
+      return (
+        <React.Fragment key={idx}>
+          {leiste && pos === 0 && <AufgabenLeiste eintraege={leiste} />}
+          <AufgabenKarte id={zielId(pos)} nummer={block.nummer} titel={block.titel ? teile(block.titel) : null}>
+            {block.kinder.map((kind, k) => zeichne(kind, k, false))}
+          </AufgabenKarte>
+        </React.Fragment>
+      )
+    }
 
-        if (block.art === 'code') {
-          return (
-            <pre key={idx} className="overflow-x-auto border border-linie bg-flaeche px-3 py-2 text-[12px] leading-relaxed text-kreide">
-              <code data-sprache={block.sprache || undefined}>{block.text}</code>
-            </pre>
-          )
-        }
+    if (block.art === 'kasten') {
+      return (
+        <SchulKasten key={idx} sorte={block.sorte}>
+          {block.kinder.map((kind, k) => zeichne(kind, k, false))}
+        </SchulKasten>
+      )
+    }
 
-        if (block.art === 'formel') {
-          return (
-            <div key={idx} className="eni-formel overflow-x-auto py-1 text-kreide">
-              <Formel quelle={block.text} roh={`$$${block.text}$$`} abgesetzt />
-            </div>
-          )
-        }
+    if (block.art === 'ergebnis') {
+      return (
+        <ErgebnisMarke key={idx} urteil={block.urteil}>
+          {block.kinder.map((kind, k) => zeichne(kind, k, false))}
+        </ErgebnisMarke>
+      )
+    }
 
-        if (block.art === 'tabelle') {
-          return (
-            <div key={idx} className="overflow-x-auto">
-              <table className="w-full border-collapse text-[14px] leading-snug text-kreide">
-                <thead>
-                  <tr>
-                    {block.kopf.map((zelle, sIdx) => (
-                      <th
-                        key={sIdx}
-                        scope="col"
-                        className="border-b border-linie-hell px-2 py-1.5 align-bottom font-semibold first:pl-0"
-                        style={{ textAlign: block.ausrichtung[sIdx] ?? 'left' }}
-                      >
-                        {teile(zelle)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {block.zeilen.map((reihe, rIdx) => (
-                    <tr key={rIdx}>
-                      {block.kopf.map((_, sIdx) => (
-                        <td
-                          key={sIdx}
-                          className="tnum border-b border-linie px-2 py-1.5 align-top first:pl-0"
-                          style={{ textAlign: block.ausrichtung[sIdx] ?? 'left' }}
-                        >
-                          {teile(reihe[sIdx] ?? '')}
-                        </td>
-                      ))}
-                    </tr>
+    if (block.art === 'aktion') {
+      const nr = aktionNr++
+      return aktion ? (
+        <EniAktionKarte
+          key={idx}
+          quelle={block.text}
+          nachrichtId={aktion.nachrichtId}
+          nr={nr}
+          erstellt={aktion.erstellt}
+          ausfuehren={aktion.ausfuehren}
+        />
+      ) : (
+        <p key={idx} className="text-[13px] leading-snug text-kreide-60">
+          ENI bereitet einen vorschlag vor …
+        </p>
+      )
+    }
+
+    if (block.art === 'diagramm') {
+      return <EniDiagramm key={idx} quelltext={block.text} />
+    }
+
+    if (block.art === 'code') {
+      return (
+        <pre key={idx} className="overflow-x-auto border border-linie bg-flaeche px-3 py-2 text-[12px] leading-relaxed text-kreide">
+          <code data-sprache={block.sprache || undefined}>{block.text}</code>
+        </pre>
+      )
+    }
+
+    if (block.art === 'formel') {
+      return (
+        <div key={idx} className="eni-formel overflow-x-auto py-1 text-kreide">
+          <Formel quelle={block.text} roh={`$$${block.text}$$`} abgesetzt />
+        </div>
+      )
+    }
+
+    if (block.art === 'tabelle') {
+      return (
+        <div key={idx} className="overflow-x-auto">
+          <table className="w-full border-collapse text-[14px] leading-snug text-kreide">
+            <thead>
+              <tr>
+                {block.kopf.map((zelle, sIdx) => (
+                  <th
+                    key={sIdx}
+                    scope="col"
+                    className="border-b border-linie-hell px-2 py-1.5 align-bottom font-semibold first:pl-0"
+                    style={{ textAlign: block.ausrichtung[sIdx] ?? 'left' }}
+                  >
+                    {teile(zelle)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.zeilen.map((reihe, rIdx) => (
+                <tr key={rIdx}>
+                  {block.kopf.map((_, sIdx) => (
+                    <td
+                      key={sIdx}
+                      className="tnum border-b border-linie px-2 py-1.5 align-top first:pl-0"
+                      style={{ textAlign: block.ausrichtung[sIdx] ?? 'left' }}
+                    >
+                      {teile(reihe[sIdx] ?? '')}
+                    </td>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        }
-
-        if (block.art === 'trenner') {
-          return <hr key={idx} className="my-4 border-0 border-t border-linie" />
-        }
-
-        if (block.art === 'ueberschrift') {
-          const gross = block.stufe <= 2
-          const inhalt = teile(block.text)
-          return gross ? (
-            <h3 key={idx} className="display mt-5 text-pretty text-[16px] sm:text-[17px] font-bold leading-[1.3] text-kreide first:mt-0">
-              {inhalt}
-            </h3>
-          ) : (
-            <h4 key={idx} className="display mt-4 text-pretty text-[15px] sm:text-[16px] font-bold leading-[1.3] text-kreide first:mt-0">
-              {inhalt}
-            </h4>
-          )
-        }
-
-        if (block.art === 'nummern') {
-          return (
-            <ol key={idx} className="my-1 space-y-2 pl-1">
-              {block.punkte.map((punkt, lIdx) => (
-                <li key={lIdx} className="flex items-start gap-2 text-[15px] sm:text-[16px] leading-[1.65] text-kreide">
-                  <span className="tnum shrink-0 text-kreide-52" aria-hidden="true">
-                    {block.beginn + lIdx}.
-                  </span>
-                  <span>{teile(punkt)}</span>
-                </li>
+                </tr>
               ))}
-            </ol>
-          )
-        }
+            </tbody>
+          </table>
+        </div>
+      )
+    }
 
-        if (block.art === 'liste') {
-          return (
-            <ul key={idx} className="my-1 space-y-2 pl-1">
-              {block.punkte.map((punkt, lIdx) => (
-                <li key={lIdx} className="flex items-start gap-2 text-[15px] sm:text-[16px] leading-[1.65] text-kreide">
-                  <span className="mt-[0.65em] block size-1 shrink-0 rounded-full bg-kreide-52" aria-hidden="true" />
-                  <span>{teile(punkt)}</span>
-                </li>
-              ))}
-            </ul>
-          )
-        }
+    if (block.art === 'trenner') {
+      return <hr key={idx} className="my-4 border-0 border-t border-linie" />
+    }
 
-        // nur ein kurzer erster satz steht als kernaussage, ein langer erster
-        // absatz ist normaler text (siehe KERNSATZ_MAX)
-        if (idx === 0 && istKernsatz(block.text)) {
-          return (
-            <p key={idx} className="display whitespace-pre-wrap text-pretty text-[16px] sm:text-[17px] font-semibold leading-[1.4] text-kreide">
-              {teile(block.text)}
-            </p>
-          )
-        }
+    if (block.art === 'ueberschrift') {
+      const gross = block.stufe <= 2
+      const inhalt = teile(block.text)
+      return gross ? (
+        <h3 key={idx} className="display mt-5 text-pretty text-[16px] sm:text-[17px] font-bold leading-[1.3] text-kreide first:mt-0">
+          {inhalt}
+        </h3>
+      ) : (
+        <h4 key={idx} className="display mt-4 text-pretty text-[15px] sm:text-[16px] font-bold leading-[1.3] text-kreide first:mt-0">
+          {inhalt}
+        </h4>
+      )
+    }
 
-        return (
-          <p key={idx} className="font-body whitespace-pre-wrap text-pretty text-[15px] sm:text-[16px] leading-[1.65] text-kreide">
-            {teile(block.text)}
-          </p>
-        )
-      })}
-    </div>
-  )
+    if (block.art === 'nummern') {
+      return (
+        <ol key={idx} className="my-1 space-y-2 pl-1">
+          {block.punkte.map((punkt, lIdx) => (
+            <li key={lIdx} className="flex items-start gap-2 text-[15px] sm:text-[16px] leading-[1.65] text-kreide">
+              <span className="tnum shrink-0 text-kreide-52" aria-hidden="true">
+                {block.beginn + lIdx}.
+              </span>
+              <span>{teile(punkt)}</span>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+
+    if (block.art === 'liste') {
+      return (
+        <ul key={idx} className="my-1 space-y-2 pl-1">
+          {block.punkte.map((punkt, lIdx) => (
+            <li key={lIdx} className="flex items-start gap-2 text-[15px] sm:text-[16px] leading-[1.65] text-kreide">
+              <span className="mt-[0.65em] block size-1 shrink-0 rounded-full bg-kreide-52" aria-hidden="true" />
+              <span>{teile(punkt)}</span>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+
+    // nur ein kurzer erster satz steht als kernaussage, ein langer erster
+    // absatz ist normaler text (siehe KERNSATZ_MAX); in einer karte nie
+    if (oben && idx === 0 && istKernsatz(block.text)) {
+      return (
+        <p key={idx} className="display whitespace-pre-wrap text-pretty text-[16px] sm:text-[17px] font-semibold leading-[1.4] text-kreide">
+          {teile(block.text)}
+        </p>
+      )
+    }
+
+    return (
+      <p key={idx} className="font-body whitespace-pre-wrap text-pretty text-[15px] sm:text-[16px] leading-[1.65] text-kreide">
+        {teile(block.text)}
+      </p>
+    )
+  }
+
+  return <div className="space-y-4">{bloecke.map((block, idx) => zeichne(block, idx, true))}</div>
 }
 
 /** eine formel im fliesstext, solange fettdruck und links gesucht werden: `\uE000<nr>\uE001` */

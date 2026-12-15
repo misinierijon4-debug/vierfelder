@@ -69,6 +69,12 @@
   --phase-kern: #7fd1e8;
   --phase-tief: #2f7f96;
 
+  /* stimmt / stimmt nicht: nur fuer ENIs ergebnisse bei schulaufgaben und den
+     typischen fehler. sie sind ein urteil, keine stimmung, und gehoeren
+     keiner person; auf --flaeche und --grund liegen beide ueber 6:1. */
+  --richtig: #6cc788;
+  --falsch: #f0857a;
+
   --app-safe-top: env(safe-area-inset-top, 0px);
   --app-safe-right: env(safe-area-inset-right, 0px);
   --app-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -563,6 +569,63 @@ dialog.blatt-unten[open] {
   .eni-wort {
     animation: none;
   }
+}
+
+/*
+ * Schulaufgaben bei ENI (src/components/eni/EniSchule.tsx): ein Kasten ist
+ * eine Linie links und eine Spur Flaeche, kein Rahmen ringsum. Den Rahmen hat
+ * nur die Aufgabenkarte; so liest man auch in einer langen Antwort, was zu
+ * welcher Aufgabe gehoert. Die Flaechen sind durchscheinend gemischt, damit
+ * derselbe Kasten auf dem Grund und in einer Karte traegt.
+ */
+.eni-kasten {
+  border-left: 2px solid var(--kasten-linie, var(--linie-hell));
+  background: var(--kasten-flaeche, transparent);
+  padding: 0.55rem 0.75rem 0.65rem;
+}
+.eni-kasten-name {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  color: var(--kasten-name, var(--kreide-52));
+}
+.eni-kasten[data-sorte='merke'] {
+  --kasten-linie: var(--kreide-60);
+  --kasten-flaeche: color-mix(in srgb, var(--kreide) 6%, transparent);
+  --kasten-name: var(--kreide-60);
+}
+.eni-kasten[data-sorte='melden'] {
+  --kasten-linie: var(--kontroll-rand);
+}
+.eni-kasten[data-sorte='achtung'] {
+  --kasten-linie: var(--falsch);
+  --kasten-flaeche: color-mix(in srgb, var(--falsch) 7%, transparent);
+  --kasten-name: var(--falsch);
+}
+.eni-kasten[data-sorte='ergebnis'] {
+  --kasten-linie: var(--kreide);
+  --kasten-flaeche: color-mix(in srgb, var(--kreide) 5%, transparent);
+  --kasten-name: var(--kreide-60);
+  font-weight: 600;
+}
+.eni-kasten[data-urteil='richtig'] {
+  --kasten-linie: var(--richtig);
+  --kasten-flaeche: color-mix(in srgb, var(--richtig) 8%, transparent);
+  --kasten-name: var(--richtig);
+  color: var(--richtig);
+}
+.eni-kasten[data-urteil='falsch'] {
+  --kasten-linie: var(--falsch);
+  --kasten-flaeche: color-mix(in srgb, var(--falsch) 8%, transparent);
+  --kasten-name: var(--falsch);
+  color: var(--falsch);
+}
+/* der text im ergebnis traegt die farbe des urteils, auch eine formel darin */
+.eni-kasten[data-sorte='ergebnis'] :is(p, li, strong, math):not(.eni-kasten-name) {
+  color: inherit;
+  font-weight: inherit;
 }
 
 /*

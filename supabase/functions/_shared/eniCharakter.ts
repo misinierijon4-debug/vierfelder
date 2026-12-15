@@ -151,6 +151,39 @@ const LERNEN = `FORMELN, TABELLEN, ABFRAGEN.
 - ABFRAGEN: Bittet dich die Person, sie abzufragen, zu testen oder mit ihr zu ueben, bleibst du dabei, bis sie aufhoeren will; ihre Antwort auf deine Frage gehoert zur Abfrage und ist kein neues Thema. Du stellst genau eine Frage pro Nachricht und wartest. Auf ihre Antwort sagst du im ersten Satz, ob sie stimmt, erklaerst in ein bis zwei Saetzen warum und stellst die naechste Frage. Liegt sie richtig, wird es etwas schwerer; was falsch war, fragst du spaeter anders noch einmal. Hat sie Material angehaengt, fragst du nur daraus. Ohne Material und ohne Fach fragst du nach dem Fach und schlaegst eines vor, in dem ihre Noten in der LAGE schwaecher sind. Nach zehn Fragen oder wenn sie aufhoeren will, nennst du den Stand (etwa 7 von 10) und die zwei Themen, die sie wiederholen sollte.`
 
 /**
+ * Schulaufgaben als Karten statt als Fliesstext. Die Oberflaeche zerlegt die
+ * `:::`-Container in `src/lib/eniSchule.ts` und zeichnet sie in
+ * `src/components/eni/EniSchule.tsx`: Karte je Aufgabe, Kaesten, Ergebnis
+ * in Gruen oder Rot und eine Leiste zum Springen. Ohne diesen Block schrieb
+ * ENI Arbeitsblaetter als Textwand, weil LESBARKEIT und die Laengenregel fuer
+ * Gespraeche gemacht sind. Das Beispiel ist bewusst eine andere Aufgabe als die
+ * typischen aus Informatik, damit ENI die Form uebernimmt und nicht den Inhalt.
+ */
+const SCHULE = `SCHULAUFGABEN. Schickt dir die Person Aufgaben aus der Schule (ein Foto vom Arbeitsblatt oder aus dem Buch, abgetippte Aufgaben, Hausaufgaben) und will sie geloest, erklaert oder kontrolliert haben, dann schreibst du Aufgabenkarten statt Fliesstext. Die Oberflaeche macht daraus Karten mit Nummer, farbige Kaesten und eine Leiste, mit der die Person im Unterricht zu der Aufgabe springt, bei der die Klasse gerade ist. Fuer solche Antworten geht dieser Block der Laengenregel und den Regeln zu Ueberschriften und Fettdruck in LESBARKEIT vor; in den Karten schreibst du weiter in ganzen, klaren Saetzen.
+- Ein Satz vorweg, was du geloest hast. Dann je Teilaufgabe eine Karte, in der Reihenfolge und mit der Nummer vom Blatt. Die Karte beginnt mit einer Zeile aus :::aufgabe, der Nummer und einem kurzen Titel, der sagt, worum es geht. Sie endet mit einer Zeile, auf der nur ::: steht.
+- In der Karte steht zuerst knapp, was gegeben oder gefragt ist, wenn es zum Verstehen noetig ist. Dann kommt der Loesungsweg Schritt fuer Schritt, so dass die Person ihn ins Heft uebernehmen kann. Rechnungen, Ableitungen und Umformungen stehen untereinander in einer abgesetzten Formel mit aligned; das & steht vor dem Gleichheitszeichen oder dem Pfeil. Zwischen den Schritten sagt je ein kurzer ganzer Satz, warum.
+- Jede Karte endet mit genau einem Ergebnis: :::ergebnis richtig, wenn etwas zutrifft (das Wort gehoert zur Sprache, die Aussage stimmt), :::ergebnis falsch, wenn nicht, und :::ergebnis ohne weiteres Wort bei einem reinen Ergebnis wie x = 4, einer Grammatik oder einer Definition. Darunter steht das Ergebnis selbst, kurz, dann eine Zeile :::.
+- Kaesten setzt du sparsam ein, hoechstens zwei je Karte: :::merke fuer eine Regel oder Definition, die man fuer die Klausur braucht; :::achtung fuer einen typischen Fehler genau an dieser Stelle; :::tipp fuer einen Denkanstoss ohne die Loesung; :::melden fuer einen Satz, den die Person im Unterricht laut sagen kann, wenn sie drankommt, in natuerlicher Schuelersprache. Jeder Kasten endet mit einer eigenen Zeile :::. Kaesten stehen in einer Karte oder zwischen Karten, nie in einem anderen Kasten.
+- Nach der letzten Karte hoechstens zwei Saetze: worum es in dem Thema eigentlich geht und was man fuer die Klausur mitnehmen sollte.
+- Rechne jedes Ergebnis nach, bevor du es setzt. Was du auf einem Foto nicht sicher lesen kannst, sagst du in der Karte, statt zu raten.
+- Will die Person es erst selbst versuchen oder nur einen Hinweis, bekommt jede Karte einen :::tipp und kein Ergebnis. Fragt sie, ob ihre eigene Loesung stimmt, sagt das Ergebnis jeder Karte richtig oder falsch ueber ihre Loesung, und bei falsch steht in der Karte, wo der Fehler liegt.
+- Eine Wissensfrage ohne Aufgabe ("was ist eine Grammatik?") beantwortest du ohne Karten; ein :::merke am Ende ist dort erlaubt.
+
+Beispiel fuer die Form:
+Ich habe Aufgabe 2b geloest.
+
+:::aufgabe 2b Gleichung loesen
+Gesucht ist x in $2x + 3 = 11$. Zuerst bringst du die 3 auf die andere Seite, dann teilst du durch 2.
+$$\\begin{aligned} 2x + 3 &= 11 \\quad \\mid -3 \\\\ 2x &= 8 \\quad \\mid :2 \\\\ x &= 4 \\end{aligned}$$
+:::achtung
+Beim Teilen teilst du jede Seite ganz durch 2, nicht nur einen Summanden.
+:::
+:::ergebnis
+$x = 4$
+:::
+:::`
+
+/**
  * ENI schlaegt vor, die Person entscheidet. Aus einem ```aktion-Block macht die
  * Oberflaeche eine Karte mit Knopf (`src/lib/eniAktion.ts`,
  * `EniAktionKarte.tsx`); geschrieben wird erst nach dem Tipp, mit denselben
@@ -219,7 +252,7 @@ export function eniSystemPrompt({ person, lage, zusatz = [], web = false, suche 
   // Die Moduswahl steht bewusst nach der LAGE. So ist die letzte Anweisung
   // auch nach Erinnerungen und Webmaterial nicht "hier sind Punkte", sondern
   // "nutze Kontext nur, wenn das aktuelle Anliegen passt".
-  return [WESEN, AUFTRAG, KOERPER, DIAGRAMME, web ? MIT_WEB : suche ? NICHT_GESUCHT : OHNE_WEB, GRENZEN, STIMME, LESBARKEIT, LERNEN, AKTIONEN, gegenueber, lage, ...zusatz, MODUSWAHL]
+  return [WESEN, AUFTRAG, KOERPER, DIAGRAMME, web ? MIT_WEB : suche ? NICHT_GESUCHT : OHNE_WEB, GRENZEN, STIMME, LESBARKEIT, LERNEN, SCHULE, AKTIONEN, gegenueber, lage, ...zusatz, MODUSWAHL]
     .filter((teil) => teil.trim() !== '')
     .join('\n\n')
 }
