@@ -722,6 +722,26 @@ Secrets, am 15.12. von erijon gesetzt. Keine Migration.
 Zurückrollen: dieselbe Zeile mit `3cd72c8` (Version 66) oder `4591c5c`
 (Version 65, ohne Marin).
 
+## Edge Functions `eni` Version 68 und `eni-recherche` Version 9: Qwen und mimo entfernt (15.12.2026)
+
+Auf Wunsch von erijon sind `qwen-flash`, `qwen-infron` und `mimo-infron` weg
+(#117, `c413a42`), mit ihnen `parameter`/`systemZusatz` (nur mimo) und jeder
+Infron-Bezug. Die Rollenrecherche rechnet jetzt mit `deepseek-marin`
+(`MARIN_API_KEY`) statt `qwen-flash`. Keine Migration.
+
+- #117 gemergt (`c413a42`), Pages-Lauf `49658358603` grün (bauen,
+  veröffentlichen).
+- `eni` **Version 68**, eine Zeile aus **`c413a42`** (`verify_jwt: true`).
+  Danach `{pruefen: true}` → 200, Anbieter nur noch `deepseek`,
+  `deepseek-marin`, `deepseek-marin-unzensiert` (mit Warnung).
+- `eni-recherche` **Version 9**, eine Zeile aus **`c413a42`**
+  (`verify_jwt: false`). Version 8 war `4f71dad`. Danach ohne Anmeldung und
+  ohne Scheduler-Geheimnis → 401. Eine echte Recherche mit Marin ist noch
+  nicht gelaufen.
+- `INFRON_API_KEY` wird von keiner Function mehr gelesen.
+
+Zurückrollen: `eni` mit `4de369a` (Version 67), `eni-recherche` mit `4f71dad`.
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien
