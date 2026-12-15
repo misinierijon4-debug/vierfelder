@@ -241,11 +241,12 @@ export const ANBIETER: readonly Anbieter[] = [
     modell: 'deepseek-v4.1-flash-1214',
     endpunkt: 'https://fabric.marin.io/v1/chat/completions',
     schluessel: 'MARIN_API_KEY',
-    // der denkschalter von deepseek selbst; ob marin ihn durchreicht, ist
-    // noch nicht gemessen.
+    // gemessen am 15.12.2026: marin uebergeht `thinking: disabled` und denkt
+    // trotzdem vor; nur `chat_template_kwargs` schaltet bei beiden fassungen
+    // verlaesslich. die gedanken kommen in `reasoning`, nie in `content`.
     denken: {
-      aus: { thinking: { type: 'disabled' } },
-      an: { thinking: { type: 'enabled' }, reasoning_effort: 'low' },
+      aus: { chat_template_kwargs: { thinking: false } },
+      an: { chat_template_kwargs: { thinking: true } },
       hinweis: 'langsamer, dafür gründlicher.',
     },
     maxTokens: { an: 8000 },
@@ -257,9 +258,12 @@ export const ANBIETER: readonly Anbieter[] = [
     modell: 'deepseek-v4.1-flash-1214-uncensored',
     endpunkt: 'https://fabric.marin.io/v1/chat/completions',
     schluessel: 'MARIN_API_KEY',
+    // gemessen am 15.12.2026: marin uebergeht `thinking: disabled` und denkt
+    // trotzdem vor; nur `chat_template_kwargs` schaltet bei beiden fassungen
+    // verlaesslich. die gedanken kommen in `reasoning`, nie in `content`.
     denken: {
-      aus: { thinking: { type: 'disabled' } },
-      an: { thinking: { type: 'enabled' }, reasoning_effort: 'low' },
+      aus: { chat_template_kwargs: { thinking: false } },
+      an: { chat_template_kwargs: { thinking: true } },
       hinweis: 'langsamer, dafür gründlicher.',
     },
     maxTokens: { an: 8000 },
