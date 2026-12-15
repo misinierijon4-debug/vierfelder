@@ -28,8 +28,8 @@ Qwen 3.8 Flash, Qwen 3.8 unzensiert und mimo 2.6 unzensiert über Infron sind
 seit dem 15.12.2026 entfernt; `INFRON_API_KEY` wird nicht mehr gelesen.
 `ling 3.0` über OpenRouter gibt es schon länger nicht mehr.
 
-Ob es erst nachdenkt, ist kein zweiter Eintrag, sondern ein Umschalter neben
-der Modellwahl — siehe *Vordenken* weiter unten. Der gilt für alle Modelle.
+Ob und wie lange es erst nachdenkt, ist kein zweiter Eintrag, sondern ein Regler
+neben der Modellwahl — siehe *Vordenken* weiter unten. Der gilt für alle Modelle.
 
 ## 2. Schlüssel setzen
 
@@ -207,18 +207,30 @@ Studio, ohne irgendetwas umzustellen.
 
 ### Vordenken
 
-**Alle Modelle können erst nachdenken, und der Umschalter gilt für alle.** Er sitzt unter der Modellliste, hinter einer Haarlinie: das sind zwei
-Fragen — wer spricht, und nimmt er sich Zeit. Steht er an, sagt es die Zeile an
-der Eingabe mit (`deepseek · denkt`). Die Stellung bleibt beim Wechsel des
+**Alle Modelle können erst nachdenken, und der Regler gilt für alle.** Er sitzt unter der Modellliste, hinter einer Haarlinie: das sind zwei
+Fragen — wer spricht, und nimmt er sich Zeit. Er hat drei Rasten: **aus**,
+**normal** und **max**. Steht er nicht auf aus, sagt es die Zeile an der Eingabe
+mit (`deepseek · denkt` bzw. `· denkt max`). Die Stellung bleibt beim Wechsel des
 Modells stehen und wird auf diesem Gerät gemerkt.
 
-Jede Gegenstelle nennt den Schalter anders, und nur eine kennt echte Stufen:
+Jede Gegenstelle nennt den Schalter anders:
 
-| Modell | denkt nicht | denkt | Ausgabedeckel beim Denken |
-| --- | --- | --- | --- |
-| `deepseek` | `thinking: {type:'disabled'}` | `thinking: {type:'enabled'}` + `reasoning_effort: 'low'` | 8000 |
-| `deepseek 4.1 flash` | `chat_template_kwargs: {thinking:false}` | `chat_template_kwargs: {thinking:true}` | 8000 |
-| `deepseek 4.1 unzensiert` | `chat_template_kwargs: {thinking:false}` | `chat_template_kwargs: {thinking:true}` | 8000 |
+| Modell | aus | normal | max | Ausgabedeckel normal / max |
+| --- | --- | --- | --- | --- |
+| `deepseek` | `thinking: {type:'disabled'}` | `thinking: {type:'enabled'}` + `reasoning_effort: 'low'` | dasselbe mit `reasoning_effort: 'max'` | 8000 / 40000 |
+| `deepseek 4.1 flash` | `chat_template_kwargs: {thinking:false}` | `chat_template_kwargs: {thinking:true}` | dazu `reasoning_effort: 'max'` | 16000 / 40000 |
+| `deepseek 4.1 unzensiert` | `chat_template_kwargs: {thinking:false}` | `chat_template_kwargs: {thinking:true}` | dazu `reasoning_effort: 'max'` | 16000 / 40000 |
+
+**Die Denkzeit hat eine Grenze, und die setzt die Function.** Supabase beendet
+sie im Free-Plan nach 150 Sekunden. Gedacht wird deshalb höchstens 45 Sekunden
+(normal) bzw. 100 Sekunden (max), gezählt ab Eingang der Anfrage. Hat die Antwort
+bis dahin nicht angefangen, schneidet die Function das Denken ab, und ein
+zweiter, schneller Aufruf ohne Vordenken schreibt die Antwort aus den bisherigen
+Überlegungen (`supabase/functions/_shared/eniDenken.ts`). Dasselbe, wenn das
+Denken den Ausgabedeckel aufgebraucht hat. Gemessen am 15.12.2026 an einer
+schweren Matheaufgabe: Marin schreibt etwa 250 Denk-Token pro Sekunde; low bis
+high lagen alle bei 8 000 bis 15 000 Token, `max` hatte nach 126 Sekunden 32 000
+und noch kein Wort Antwort. Bei Marin wirkt `reasoning_effort` also nur auf max.
 
 **Warum bei DeepSeek `low`.** DeepSeek kennt `low`/`high`/`max` mit Vorgabe
 `high` und rechnet die Denk-Token als Ausgabe-Token ab. Dort kostet Nachdenken
@@ -228,12 +240,14 @@ trotzdem vor (gemessen am 15.12.2026); nur `chat_template_kwargs` schaltet dort
 verlässlich.
 
 **Die Gedanken siehst du nie.** Bei allen kommen sie in
-`reasoning_content` beziehungsweise `message.reasoning` zurück, nie in
-`content`, und ENI liest nur `content`.
+`reasoning_content` beziehungsweise `reasoning` zurück, nie in `content`. Die
+Function sammelt sie nur, um nach dem Schnitt daraus die Antwort schreiben zu
+lassen; an den Browser gehen sie nicht.
 
 **Was du merkst, ist die Stille.** Beim Streamen kommt während des Denkens
-nichts an — ENI liest nur `delta.content`. Das Serverbudget von 60 Sekunden je
-Versuch läuft dabei mit.
+nichts an. Die Frist je Versuch ist 60 Sekunden ohne Denken, 75 Sekunden bei
+normal und 130 Sekunden bei max; auf max steht im Chat „ENI denkt gründlich
+nach …“, damit zwei Minuten Stille nicht nach einem Hänger aussehen.
 
 **Wer vorher `ling 3.0` gewählt hatte**, fällt auf dem Gerät auf den ersten
 angebotenen Anbieter zurück und wählt dort einfach neu.
@@ -319,8 +333,9 @@ Info-Dialog hinter dem **i**.
 
 Unten an der Eingabe steht, wer gerade spricht. Ein Druck öffnet die Liste, ein
 Druck wählt. Der Verlauf bleibt stehen — es wechselt nur, wer die nächste
-Antwort formt. Darunter, hinter einer Haarlinie, sitzt **erst nachdenken**; das
-Menü bleibt beim Umlegen offen, damit du die Sanduhr umspringen siehst. Während
+Antwort formt. Darunter, hinter einer Haarlinie, sitzt **erst nachdenken** mit
+den Rasten aus, normal und max; das Menü bleibt beim Tippen offen, damit du die
+Raste einrasten siehst. Während
 ENI gerade antwortet, ist der Knopf gesperrt: mitten im Satz wechselt niemand.
 
 Die Wahl merkt sich dieses Gerät. Ziehst du später einen Schlüssel zurück, fällt

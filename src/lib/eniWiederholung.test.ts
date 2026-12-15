@@ -226,6 +226,24 @@ describe('ENI fragt noch einmal', () => {
     expect(fristen[1]).toBe(GESAMTFRIST_MS - 58_000 - 1_500)
   })
 
+  it('laesst bei max einen einzelnen versuch laenger laufen als sonst alle', async () => {
+    const { optionen, vor } = uhr()
+    const fristen: number[] = []
+    const versuch = vi.fn((frist: number) => {
+      fristen.push(frist)
+      vor(2_000)
+      return fristen.length < 2
+        ? Promise.reject(new Nochmal('marin antwortet 429'))
+        : Promise.resolve('gut')
+    })
+
+    expect(await mitWiederholung(versuch, optionen({ fristMs: 130_000, gesamtfristMs: 130_000 }))).toBe('gut')
+    expect(fristen[0]).toBe(130_000)
+    // der zweite bekommt den rest der laengeren gesamtfrist, nicht den der ueblichen
+    expect(fristen[1]).toBe(130_000 - 2_000 - 1_500)
+    expect(fristen[1]).toBeGreaterThan(GESAMTFRIST_MS)
+  })
+
   it('meldet jeden zweiten anlauf, damit er in den logs steht', async () => {
     const { optionen } = uhr()
     const gemeldet: string[] = []

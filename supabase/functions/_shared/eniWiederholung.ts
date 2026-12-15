@@ -79,6 +79,12 @@ export type WiederholungsOptionen = {
   /** die frist eines einzelnen versuchs */
   fristMs: number
   /**
+   * die frist aller versuche zusammen, wenn sie von `GESAMTFRIST_MS`
+   * abweicht. so bei `max`: ein einzelner versuch darf dort laenger dauern als
+   * sonst alle zusammen.
+   */
+  gesamtfristMs?: number
+  /**
    * Der Abbruch des Aufrufers. Wer selbst abbricht (die Person, oder ENI
    * verwirft einen Vorab-Lauf), meint das so: ein AbortError ist dann keine
    * abgerissene Leitung, und ein zweiter Versuch wuerde nur sofort wieder
@@ -105,10 +111,11 @@ export async function mitWiederholung<T>(
     optionen.schlafe ?? ((ms: number) => new Promise<void>((weiter) => setTimeout(weiter, ms)))
 
   const start = jetzt()
+  const gesamt = optionen.gesamtfristMs ?? GESAMTFRIST_MS
   let letzter: unknown
 
   for (let versuch = 1; versuch <= VERSUCHE; versuch += 1) {
-    const rest = GESAMTFRIST_MS - (jetzt() - start)
+    const rest = gesamt - (jetzt() - start)
     if (rest <= 0) break
 
     try {
@@ -127,7 +134,7 @@ export async function mitWiederholung<T>(
       const warten = Math.min(verlangt ?? WARTEN_MS[versuch - 1] ?? 4_000, MAX_WARTEN_MS)
       // Lieber jetzt aufgeben als nach dem Warten: eine Antwort, die zu spaet
       // kommt, ist dasselbe wie keine, hat aber die Frist aufgebraucht.
-      if (jetzt() - start + warten >= GESAMTFRIST_MS) break
+      if (jetzt() - start + warten >= gesamt) break
 
       optionen.protokoll?.(
         `${(ursache as Error).message}, versuch ${versuch + 1} in ${warten}ms`

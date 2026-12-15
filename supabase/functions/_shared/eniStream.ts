@@ -177,6 +177,13 @@ export function erstelleThinkFilter(onText: (teil: string) => void) {
 export async function liesModellStrom(
   body: ReadableStream<Uint8Array>,
   onText: (text: string) => void,
+  /**
+   * bekommt die ueberlegungen eines vordenkenden modells. sie gehen nie an den
+   * menschen, nur in eine antwort aus notizen (`eniDenken.ts`), wenn die
+   * denkzeit um ist. marin schickt sie als `reasoning`, deepseek als
+   * `reasoning_content`.
+   */
+  onDenken?: (text: string) => void,
 ): Promise<string> {
   const filter = erstelleThinkFilter(onText);
   let fertig = false;
@@ -201,6 +208,8 @@ export async function liesModellStrom(
     if (wahl?.finish_reason && !["stop", "length"].includes(wahl.finish_reason))
       throw new Error("Modellstream abgebrochen");
     if (wahl?.finish_reason) fertig = true;
+    const gedanke = wahl?.delta?.reasoning ?? wahl?.delta?.reasoning_content;
+    if (onDenken && typeof gedanke === "string" && gedanke) onDenken(gedanke);
     const teil = wahl?.delta?.content;
     if (typeof teil === "string" && teil) {
       filter.verarbeite(teil);

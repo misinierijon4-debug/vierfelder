@@ -2300,3 +2300,22 @@ macht den inhalt immer zur formel.
 
 Kopieren und vorlesen nehmen die doppelpunkte heraus: aus `:::aufgabe 1a` wird
 „Aufgabe 1a“. Prüfung im browser: `scripts/check-eni-schule-browser.mjs`.
+
+## 55. Nachtrag: ENI bekommt einen denkregler (15.12.2026)
+
+Erijons wunsch: manchmal max reasoning. Der schalter „erst nachdenken“ im
+modellmenü wird ein regler mit drei rasten: aus, normal, max. Eine schiene wie
+die zeitfenster am gewicht, die gewählte raste hebt sich ab und ist
+unterstrichen, damit es nicht nur an der farbe hängt. Jede raste ist 44 pixel
+hoch. Kann ein modell kein max, stehen nur zwei rasten da. Die zeile an der
+eingabe sagt `· denkt` oder `· denkt max`, und auf max steht beim warten
+„ENI denkt gründlich nach …“, weil bis zu zwei minuten stille sonst nach einem
+hänger aussehen.
+
+Max ist so viel denken, wie die function erlaubt. Supabase beendet sie im
+free-plan nach 150 sekunden; Marin auf `reasoning_effort: 'max'` hatte nach 126
+sekunden noch kein wort antwort. Deshalb wird nach 100 sekunden (normal: 45)
+abgeschnitten, und ein schneller zweiter aufruf schreibt die antwort aus den
+bisherigen überlegungen (`supabase/functions/_shared/eniDenken.ts`). Die
+überlegungen gehen nie an den browser. Prüfung im browser:
+`scripts/check-eni-eingabe-browser.mjs`.
