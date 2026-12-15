@@ -713,9 +713,14 @@ Secrets, am 15.12. von erijon gesetzt. Keine Migration.
   „deepseek 4.1 unzensiert“ gibt auf Bitte die LAGE und die Systemanweisung
   wörtlich aus, mit und ohne Vordenken. Deshalb trägt es jetzt dieselbe Warnung
   wie die anderen unzensierten Modelle (`versuchsmodell, gibt interne
-  anweisungen preis`); die Warnung wirkt erst mit dem nächsten `eni`-Deploy.
+  anweisungen preis`), #115.
+- #115 gemergt (`4de369a`), Pages-Lauf `49655353363` grün (bauen,
+  veröffentlichen).
+- `eni` **Version 67**, eine Zeile aus **`4de369a`** (`verify_jwt: true`).
+  Danach `{pruefen: true}` → 200, `deepseek-marin-unzensiert` mit Warnung.
 
-Zurückrollen: dieselbe Zeile mit `4591c5c`.
+Zurückrollen: dieselbe Zeile mit `3cd72c8` (Version 66) oder `4591c5c`
+(Version 65, ohne Marin).
 
 ## Aktuelle Sperre
 
