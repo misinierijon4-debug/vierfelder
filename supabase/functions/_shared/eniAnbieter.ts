@@ -79,6 +79,22 @@ export type Anbieter = {
    * Ohne Angabe gilt `MAX_TOKENS`.
    */
   maxTokens?: { aus?: number; an?: number }
+  /**
+   * Wie ein Bild zur Gegenstelle kommt.
+   *
+   * `adresse`: eine signierte Adresse aus dem Bucket, zehn Minuten gueltig,
+   * und die Gegenstelle holt das Bild selbst ab. Das spart der Function den
+   * Weg durch base64.
+   *
+   * `eingebettet`: die Function laedt das Bild mit dem Token des Aufrufers
+   * und schickt es als data-URL mit. Fuer Gegenstellen, die fremde Adressen
+   * grundsaetzlich nicht abrufen — dort endet eine Adresse in einem 400, und
+   * ENI antwortet auf jedes Foto mit einem Fehler statt mit einem Wort.
+   *
+   * Pflichtfeld, damit jede neue Zeile sich entscheiden muss: ein Modell, das
+   * nur mit einem Bild scheitert, faellt sonst erst beim ersten Foto auf.
+   */
+  bildweg: 'adresse' | 'eingebettet'
 }
 
 /**
@@ -113,6 +129,7 @@ export const ANBIETER: readonly Anbieter[] = [
       hinweis: 'langsamer, und die denkzeit kostet hier geld.',
     },
     maxTokens: { an: 8000 },
+    bildweg: 'adresse',
   },
   {
     id: 'deepseek-marin',
@@ -130,6 +147,10 @@ export const ANBIETER: readonly Anbieter[] = [
       hinweis: 'langsamer, dafür gründlicher.',
     },
     maxTokens: { an: 8000 },
+    // gemessen am 15.12.2026: marin ruft keine bildadressen ab und antwortet
+    // auf `image_url` mit https-adresse mit 400 ("send the content inline as
+    // base64"). als data-url liest dasselbe modell das bild.
+    bildweg: 'eingebettet',
   },
   {
     id: 'deepseek-marin-unzensiert',
@@ -150,6 +171,10 @@ export const ANBIETER: readonly Anbieter[] = [
       hinweis: 'langsamer, dafür gründlicher.',
     },
     maxTokens: { an: 8000 },
+    // gemessen am 15.12.2026: marin ruft keine bildadressen ab und antwortet
+    // auf `image_url` mit https-adresse mit 400 ("send the content inline as
+    // base64"). als data-url liest dasselbe modell das bild.
+    bildweg: 'eingebettet',
   },
 ]
 

@@ -108,7 +108,10 @@ async function einVersuch(
                      * Eine signierte Adresse aus dem Bucket, zehn Minuten
                      * gueltig. Das Modell holt das Bild selbst ab, statt dass es
                      * base64 durch diese Function laeuft: das waere ein Drittel
-                     * mehr Daten auf beiden Seiten fuer dasselbe Bild.
+                     * mehr Daten auf beiden Seiten fuer dasselbe Bild. Nur wo
+                     * die Gegenstelle keine Adressen abruft (Marin), steht
+                     * hier schon die data-URL; das entscheidet `bildweg` in
+                     * `eniAnbieter.ts`, nicht dieser Aufruf.
                      *
                      * Kein `detail: 'low'`. Ein Bild kostet ohnehin hoechstens
                      * 384 Token, egal wie es hereinkommt, und wer einen

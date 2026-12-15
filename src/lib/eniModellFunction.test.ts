@@ -3,6 +3,7 @@ import { EniWebFehler, EniWebLeer } from '../../supabase/functions/_shared/eniWe
 import { describe, expect, it, vi } from 'vitest'
 import {
   ABLEHNUNG,
+  alsDatenAdresse,
   behandleEni,
   berlinerTagesbeginnIso,
   imVerlaufsbudget,
@@ -161,6 +162,9 @@ function baueDatenbank(
             data: pfade.map((pfad) => ({ path: pfad, signedUrl: `https://bucket/${pfad}?sig=x` })),
             error: null,
           }),
+        // fuer gegenstellen ohne adressabruf: das bild selbst, hier nur der pfad als bytes
+        download: (pfad: string) =>
+          Promise.resolve({ data: new Blob([`bild:${pfad}`], { type: 'image/jpeg' }), error: null }),
       }),
     },
   }
@@ -1246,6 +1250,7 @@ describe('ENI mit bild und datei', () => {
         from: () => ({
           createSignedUrls: () =>
             Promise.resolve({ data: null, error: { message: 'bucket weg' } }),
+          download: () => Promise.resolve({ data: null, error: { message: 'bucket weg' } }),
         }),
       },
     })
@@ -1261,6 +1266,104 @@ describe('ENI mit bild und datei', () => {
 
     expect(antwort.status).toBe(200)
     expect(gesehen[0]!.nachrichten.at(-1)!.bilder).toBeUndefined()
+  })
+
+  it('bettet das bild fuer marin ein, weil marin keine adressen abruft', async () => {
+    const { abhaengigkeiten, gesehen, gerufen } = deps({ marin: 'marin-test' })
+    const echte = abhaengigkeiten.datenbank
+    const signiert: string[][] = []
+    abhaengigkeiten.datenbank = (url, key, autorisierung) => {
+      const db = echte(url, key, autorisierung)
+      const bucket = db.storage!.from('eni-anhaenge')
+      return {
+        ...db,
+        storage: {
+          from: () => ({
+            createSignedUrls: (pfade: string[], sekunden: number) => {
+              signiert.push(pfade)
+              return bucket.createSignedUrls(pfade, sekunden)
+            },
+            download: (pfad: string) => bucket.download(pfad),
+          }),
+        },
+      }
+    }
+
+    const antwort = await behandleEni(
+      anfrage({
+        chatId: 'chat-9',
+        text: 'loes die aufgaben',
+        modell: 'deepseek-marin',
+        anhaenge: [{ art: 'bild', name: 'blatt.jpg', pfad: `${ICH}/chat-9/blatt.jpg`, groesse: 4242 }],
+      }),
+      abhaengigkeiten
+    )
+
+    expect(antwort.status).toBe(200)
+    expect(gerufen[0]!.anbieter.bildweg).toBe('eingebettet')
+    const bild = gesehen[0]!.nachrichten.at(-1)!.bilder
+    expect(bild).toEqual([
+      `data:image/jpeg;base64,${Buffer.from(`bild:${ICH}/chat-9/blatt.jpg`).toString('base64')}`,
+    ])
+    // keine adresse ausgestellt, die niemand abholt
+    expect(signiert).toEqual([])
+  })
+
+  it('antwortet mit marin trotzdem, wenn sich ein bild nicht laden laesst', async () => {
+    const { abhaengigkeiten, gesehen } = deps({ marin: 'marin-test' })
+    const echte = abhaengigkeiten.datenbank
+    abhaengigkeiten.datenbank = (url, key, autorisierung) => ({
+      ...echte(url, key, autorisierung),
+      storage: {
+        from: () => ({
+          createSignedUrls: () => Promise.resolve({ data: [], error: null }),
+          download: (pfad: string) =>
+            pfad.endsWith('kaputt.jpg')
+              ? Promise.resolve({ data: null, error: { message: 'nicht gefunden' } })
+              : Promise.resolve({ data: new Blob(['ok'], { type: 'image/png' }), error: null }),
+        }),
+      },
+    })
+
+    const antwort = await behandleEni(
+      anfrage({
+        chatId: 'chat-9',
+        text: 'zwei fotos',
+        modell: 'deepseek-marin',
+        anhaenge: [
+          { art: 'bild', name: 'a.jpg', pfad: `${ICH}/chat-9/kaputt.jpg`, groesse: 1 },
+          { art: 'bild', name: 'b.png', pfad: `${ICH}/chat-9/gut.jpg`, groesse: 1 },
+        ],
+      }),
+      abhaengigkeiten
+    )
+
+    expect(antwort.status).toBe(200)
+    expect(gesehen[0]!.nachrichten.at(-1)!.bilder).toEqual(['data:image/png;base64,b2s='])
+  })
+
+  it('schickt jeder marin-fassung bilder eingebettet, deepseek als adresse', () => {
+    const wege = Object.fromEntries(ANBIETER.map((a) => [a.id, a.bildweg]))
+    expect(wege).toEqual({
+      deepseek: 'adresse',
+      'deepseek-marin': 'eingebettet',
+      'deepseek-marin-unzensiert': 'eingebettet',
+    })
+    for (const a of ANBIETER) {
+      if (a.endpunkt.includes('marin.io')) expect(a.bildweg).toBe('eingebettet')
+    }
+  })
+
+  it('macht aus einem grossen foto eine vollstaendige data-url', async () => {
+    const bytes = new Uint8Array(300_000).map((_, i) => (i * 37) % 256)
+    const adresse = await alsDatenAdresse(new Blob([bytes], { type: 'image/jpeg' }))
+    expect(adresse.startsWith('data:image/jpeg;base64,')).toBe(true)
+    const zurueck = Buffer.from(adresse.slice('data:image/jpeg;base64,'.length), 'base64')
+    expect(zurueck.equals(Buffer.from(bytes))).toBe(true)
+    // ohne bildtyp aus dem bucket gilt jpeg, nie ein fremder typ
+    expect(await alsDatenAdresse(new Blob(['x'], { type: 'application/octet-stream' }))).toBe(
+      'data:image/jpeg;base64,eA=='
+    )
   })
 })
 

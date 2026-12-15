@@ -139,6 +139,24 @@ export const BILD_FRIST_S = 600
 
 export const ANHANG_BUCKET = 'eni-anhaenge'
 
+/**
+ * Ein Bild als data-URL, fuer Gegenstellen mit `bildweg: 'eingebettet'`.
+ *
+ * In Stuecken, weil `String.fromCharCode(...bytes)` bei einem Foto von ein paar
+ * hundert Kilobyte die Argumentgrenze sprengt. Der Typ kommt aus dem Bucket;
+ * steht dort keiner, der nach einem Bild aussieht, gilt JPEG — der Client
+ * laedt ohnehin nur JPEG hoch (`eniAnhang.ts`).
+ */
+export async function alsDatenAdresse(bild: Blob): Promise<string> {
+  const bytes = new Uint8Array(await bild.arrayBuffer())
+  let binaer = ''
+  for (let ab = 0; ab < bytes.length; ab += 0x8000) {
+    binaer += String.fromCharCode(...bytes.subarray(ab, ab + 0x8000))
+  }
+  const typ = /^image\/[a-z0-9.+-]+$/.test(bild.type) ? bild.type : 'image/jpeg'
+  return `data:${typ};base64,${btoa(binaer)}`
+}
+
 /** `Error.name`, mit dem der Modellaufruf eine Ablehnung meldet */
 export const ABLEHNUNG = 'EniAblehnung'
 
@@ -226,8 +244,10 @@ export type EniDatenbank = {
   }
   /**
    * Der Bucket mit den Bildern. Er ist nicht oeffentlich, also braucht das
-   * Modell eine signierte Adresse mit kurzer Frist. Optional, damit die
-   * Testattrappe ihn weglassen kann: ein Chat ohne Bild fasst ihn nie an.
+   * Modell eine signierte Adresse mit kurzer Frist — oder, wo die Gegenstelle
+   * keine Adressen abruft, das Bild selbst (`bildweg` in `eniAnbieter.ts`).
+   * Optional, damit die Testattrappe ihn weglassen kann: ein Chat ohne Bild
+   * fasst ihn nie an.
    */
   storage?: {
     from(bucket: string): {
@@ -235,6 +255,7 @@ export type EniDatenbank = {
         pfade: string[],
         sekunden: number
       ): PromiseLike<Ergebnis<Array<{ path?: string | null; signedUrl?: string | null }> | null>>
+      download(pfad: string): PromiseLike<Ergebnis<Blob | null>>
     }
   }
 }
@@ -264,8 +285,9 @@ export type ModellAnfrage = {
     rolle: 'user' | 'assistant'
     text: string
     /**
-     * signierte adressen von bildern, die zu dieser nachricht gehoeren. leer
-     * bei allem, was ENI selbst gesagt hat.
+     * bilder, die zu dieser nachricht gehoeren: signierte adressen oder, je
+     * nach `bildweg` der gegenstelle, data-urls. leer bei allem, was ENI
+     * selbst gesagt hat.
      */
     bilder?: string[]
   }>
@@ -1103,13 +1125,16 @@ export async function behandleEni(
   }
 
   /**
-   * Die signierten Adressen der Bilder, die mitgehen sollen. Neueste zuerst:
-   * das gerade hingehaltene Foto ist immer dabei, ein Bild von vor zwanzig
-   * Nachrichten faellt heraus, wenn es zu viele werden.
+   * Die Adressen der Bilder, die mitgehen sollen. Neueste zuerst: das gerade
+   * hingehaltene Foto ist immer dabei, ein Bild von vor zwanzig Nachrichten
+   * faellt heraus, wenn es zu viele werden.
    *
    * Der Bucket ist nicht oeffentlich, das Modell holt sich das Bild aber
    * selbst ab. Die Frist ist deshalb so kurz wie moeglich: zehn Minuten, und
-   * eine neue Vorlage stellt neue Adressen aus.
+   * eine neue Vorlage stellt neue Adressen aus. Ruft die Gegenstelle keine
+   * Adressen ab (`bildweg: 'eingebettet'`), wird statt der Adresse das Bild
+   * selbst geladen, mit dem Token des Aufrufers und damit unter derselben
+   * Regel, die auch das Signieren erlaubt.
    */
   const reihenfolge = [...kontext.map((zeile) => zeile.id), meineId]
   const bildpfade: string[] = []
@@ -1126,6 +1151,22 @@ export async function behandleEni(
   // `kontextBereit`). Gelesen wird die Map erst, wenn der steht.
   const adressenBereit = (async () => {
     if (bildpfade.length === 0 || !db.storage) return
+    if (anbieter.bildweg === 'eingebettet') {
+      const bucket = db.storage.from(ANHANG_BUCKET)
+      // Jedes Bild fuer sich: fehlt eines, sieht ENI die anderen trotzdem.
+      await Promise.all(
+        bildpfade.map(async (pfad) => {
+          try {
+            const geladen = await bucket.download(pfad)
+            if (geladen.error || !geladen.data) throw geladen.error ?? new Error('bild leer')
+            adressen.set(pfad, await alsDatenAdresse(geladen.data))
+          } catch (ursache) {
+            deps.protokoll.error('eni: bild nicht ladbar', ursache)
+          }
+        })
+      )
+      return
+    }
     try {
       const signiert = await db.storage
         .from(ANHANG_BUCKET)

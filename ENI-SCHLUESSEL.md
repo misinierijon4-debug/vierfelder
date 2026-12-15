@@ -113,11 +113,17 @@ jedes Bild liegt unter `<konto>/<chat>/`, und die Policy lässt nur das eigene
 Konto an diesen Ordner. Angezeigt wird es über eine signierte Adresse, und das
 Modell bekommt eine, die nach zehn Minuten abläuft.
 
-Kein weiterer Schlüssel. Beide wählbaren Modelle lesen Bilder selbst.
+Kein weiterer Schlüssel. Alle wählbaren Modelle lesen Bilder selbst.
 `deepseek-flash` kann es, seit DeepSeek im
 August 2026 die Bildeingabe in Flash gezogen hat; der alte Sondername
 `deepseek-v4-flash-vision-exp` ist zurückgezogen. Ein Bild kostet höchstens 384
 Token, unabhängig davon, wie groß es ankommt.
+
+Marin (`deepseek 4.1 flash`, auch unzensiert) ruft keine Adressen ab: auf eine
+signierte Adresse antwortet es mit HTTP 400 („remote image URLs are not
+fetched“). Für diese Modelle lädt die Function das Bild selbst aus dem Bucket
+und schickt es als base64 mit. Welcher Weg gilt, steht je Modell im Feld
+`bildweg` in `supabase/functions/_shared/eniAnbieter.ts`.
 
 Was geht: JPEG, PNG, WebP, GIF und HEIC vom Telefon, dazu Textdateien wie `.md`,
 `.csv`, `.txt`, `.json` und Quelltext. Bilder werden vor dem Hochladen auf 1280
