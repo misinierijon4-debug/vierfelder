@@ -176,6 +176,7 @@ function deps(
     openrouter?: string
     /** der suchschluessel. gesetzt heisst: die suche laeuft kostenlos. */
     tavily?: string
+    /** nur noch, um zu zeigen, dass ein alter infron-schluessel nichts mehr freischaltet */
     infron?: string
     marin?: string
     modell?: (anfrage: ModellAnfrage) => Promise<string>
@@ -289,13 +290,12 @@ describe('ENIs modellverbindung', () => {
 
     const beide = await behandleEni(
       anfrage({ pruefen: true }),
-      deps({ openrouter: 'sk-or-geheim', infron: 'infron-geheim', marin: 'marin-geheim' }).abhaengigkeiten
+      deps({ openrouter: 'sk-or-geheim', marin: 'marin-geheim' }).abhaengigkeiten
     )
     const liste = await beide.json()
     expect(liste.anbieter.map((a: { id: string }) => a.id)).toEqual(ANBIETER.map((a) => a.id))
     // die pruefung nennt namen und modell, nie eine adresse und nie einen schluessel
     expect(JSON.stringify(liste)).not.toContain('sk-or-geheim')
-    expect(JSON.stringify(liste)).not.toContain('infron-geheim')
     expect(JSON.stringify(liste)).not.toContain('marin-geheim')
     expect(JSON.stringify(liste)).not.toContain('https://')
   })
@@ -305,32 +305,28 @@ describe('ENIs modellverbindung', () => {
     // und schrieb kaputtes deutsch. es bleibt waehlbar, aber nicht stillschweigend.
     const antwort = await behandleEni(
       anfrage({ pruefen: true }),
-      deps({ openrouter: 'sk-or-geheim', infron: 'infron-geheim', marin: 'marin-geheim' }).abhaengigkeiten
+      deps({ openrouter: 'sk-or-geheim', marin: 'marin-geheim' }).abhaengigkeiten
     )
     const liste = await antwort.json()
     const mitWarnung = liste.anbieter.filter((a: { warnung: string }) => a.warnung !== '')
     // deepseek 4.1 unzensiert gab am 15.12.2026 lage und systemanweisung woertlich aus
-    expect(mitWarnung.map((a: { id: string }) => a.id)).toEqual([
-      'qwen-infron',
-      'mimo-infron',
-      'deepseek-marin-unzensiert',
-    ])
+    expect(mitWarnung.map((a: { id: string }) => a.id)).toEqual(['deepseek-marin-unzensiert'])
     expect(mitWarnung[0].warnung).toContain('versuchsmodell')
   })
 
   it('ruft den anbieter, den der client waehlt, mit dessen eigenem schluessel', async () => {
     const { abhaengigkeiten, gerufen } = deps({
       schluessel: 'sk-deepseek',
-      infron: 'sk-infron',
+      marin: 'sk-marin',
     })
 
     await behandleEni(
-      anfrage({ chatId: 'c1', text: 'hallo', modell: 'qwen-flash' }),
+      anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin' }),
       abhaengigkeiten
     )
-    expect(gerufen[0]!.anbieter.id).toBe('qwen-flash')
-    expect(gerufen[0]!.anbieter.modell).toBe('qwen/qwen3.8-flash:free')
-    expect(gerufen[0]!.schluessel).toBe('sk-infron')
+    expect(gerufen[0]!.anbieter.id).toBe('deepseek-marin')
+    expect(gerufen[0]!.anbieter.modell).toBe('deepseek-v4.1-flash-1214')
+    expect(gerufen[0]!.schluessel).toBe('sk-marin')
 
     await behandleEni(
       anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek' }),
@@ -340,58 +336,67 @@ describe('ENIs modellverbindung', () => {
     expect(gerufen[1]!.schluessel).toBe('sk-deepseek')
   })
 
-  it('ruft Qwen nur bei Infron mit dessen eigenem Secret auf', async () => {
+  it('ruft marin nur mit dessen eigenem secret auf', async () => {
     const { abhaengigkeiten, gerufen } = deps({
-      schluessel: 'sk-deepseek', infron: '  infron-test  ',
+      schluessel: 'sk-deepseek', marin: '  marin-test  ',
     })
     const antwort = await behandleEni(
-      anfrage({ chatId: 'c1', text: 'hallo', modell: 'qwen-infron' }), abhaengigkeiten
+      anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin' }), abhaengigkeiten
     )
     expect(antwort.status).toBe(200)
     expect(gerufen).toHaveLength(1)
     expect(gerufen[0]).toMatchObject({
       anbieter: {
-        id: 'qwen-infron',
-        modell: 'qwen/qwen3.8-27b:free',
-        endpunkt: 'https://llm.onerouter.pro/v1/chat/completions',
-        denken: { reasoning: { effort: 'none' } },
+        id: 'deepseek-marin',
+        modell: 'deepseek-v4.1-flash-1214',
+        endpunkt: 'https://fabric.marin.io/v1/chat/completions',
+        denken: { chat_template_kwargs: { thinking: false } },
         denkt: false,
       },
-      schluessel: 'infron-test',
+      schluessel: 'marin-test',
     })
-    expect(await antwort.text()).not.toContain('infron-test')
+    expect(await antwort.text()).not.toContain('marin-test')
   })
 
-  it('funktioniert auch mit ausschliesslich einem Infron-Schluessel', async () => {
-    const { abhaengigkeiten, gerufen } = deps({ schluessel: '', infron: 'infron-test' })
+  it('funktioniert auch mit ausschliesslich einem marin-schluessel', async () => {
+    const { abhaengigkeiten, gerufen } = deps({ schluessel: '', marin: 'marin-test' })
     const pruefung = await behandleEni(anfrage({ pruefen: true }), abhaengigkeiten)
     const info = await pruefung.json()
     expect(info.bereit).toBe(true)
-    expect(info.anbieter.map((a: { id: string }) => a.id)).toEqual(['qwen-flash', 'qwen-infron', 'mimo-infron'])
+    expect(info.anbieter.map((a: { id: string }) => a.id)).toEqual(['deepseek-marin', 'deepseek-marin-unzensiert'])
     const antwort = await behandleEni(anfrage({ chatId: 'c1', text: 'hallo' }), abhaengigkeiten)
     expect(antwort.status).toBe(200)
-    expect(gerufen[0]!.anbieter.id).toBe('qwen-flash')
+    expect(gerufen[0]!.anbieter.id).toBe('deepseek-marin')
   })
 
-  it('versteckt Qwen ohne Infron-Secret und weicht bei direkter Wahl nicht aus', async () => {
-    const { abhaengigkeiten, gerufen } = deps({ infron: '  ' })
+  it('versteckt marin ohne secret und weicht bei direkter wahl nicht aus', async () => {
+    const { abhaengigkeiten, gerufen } = deps({ marin: '  ' })
     const pruefung = await behandleEni(anfrage({ pruefen: true }), abhaengigkeiten)
     expect((await pruefung.json()).anbieter.map((a: { id: string }) => a.id))
       .toEqual(['deepseek'])
     const antwort = await behandleEni(
-      anfrage({ chatId: 'c1', text: 'hallo', modell: 'qwen-infron' }), abhaengigkeiten
+      anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin-unzensiert' }), abhaengigkeiten
     )
     expect(antwort.status).toBe(503)
     expect((await antwort.json()).code).toBe('kein_schluessel')
     expect(gerufen).toHaveLength(0)
   })
 
-  it('macht aus derselben zeile zwei stellungen, je nach `denkt`', async () => {
-    const { abhaengigkeiten, gerufen } = deps({ infron: 'sk-infron' })
+  it('lehnt die entfernten modelle ab, auch wenn ein alter client sie noch gemerkt hat', async () => {
+    const { abhaengigkeiten, gerufen } = deps({ infron: 'sk-infron', marin: 'sk-marin' })
+    for (const id of ['qwen-flash', 'qwen-infron', 'mimo-infron']) {
+      const antwort = await behandleEni(anfrage({ chatId: 'c1', text: 'hallo', modell: id }), abhaengigkeiten)
+      expect(antwort.status).toBe(400)
+    }
+    expect(gerufen).toHaveLength(0)
+  })
 
-    await behandleEni(anfrage({ chatId: 'c1', text: 'hallo', modell: 'qwen-flash' }), abhaengigkeiten)
+  it('macht aus derselben zeile zwei stellungen, je nach `denkt`', async () => {
+    const { abhaengigkeiten, gerufen } = deps({ marin: 'sk-marin' })
+
+    await behandleEni(anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin' }), abhaengigkeiten)
     await behandleEni(
-      anfrage({ chatId: 'c1', text: 'hallo', modell: 'qwen-flash', denkt: true }),
+      anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin', denkt: true }),
       abhaengigkeiten
     )
 
@@ -401,8 +406,8 @@ describe('ENIs modellverbindung', () => {
     expect(mit!.endpunkt).toBe(ohne!.endpunkt)
     expect(gerufen[1]!.schluessel).toBe(gerufen[0]!.schluessel)
     // und genau ein unterschied: das vordenken, mit mehr luft fuer die ausgabe
-    expect(ohne!.denken).toEqual({ reasoning: { effort: 'none' } })
-    expect(mit!.denken).toEqual({ reasoning: { effort: 'xhigh' } })
+    expect(ohne!.denken).toEqual({ chat_template_kwargs: { thinking: false } })
+    expect(mit!.denken).toEqual({ chat_template_kwargs: { thinking: true } })
     expect(ohne!.denkt).toBe(false)
     expect(mit!.denkt).toBe(true)
     expect(mit!.maxTokens!).toBeGreaterThan(ohne!.maxTokens ?? 0)
@@ -412,21 +417,20 @@ describe('ENIs modellverbindung', () => {
     // der umschalter steht neben der liste, nicht in ihr: was er umlegt, muss
     // deshalb bei jeder zeile ankommen, die sich als denkbar ausgibt.
     const { abhaengigkeiten, gerufen } = deps({
-      schluessel: 'sk-deepseek', infron: 'infron-test',
+      schluessel: 'sk-deepseek', marin: 'marin-test',
     })
-    for (const id of ['deepseek', 'qwen-flash', 'qwen-infron', 'mimo-infron']) {
+    for (const id of ['deepseek', 'deepseek-marin', 'deepseek-marin-unzensiert']) {
       await behandleEni(
         anfrage({ chatId: 'c1', text: 'hallo', modell: id, denkt: true }),
         abhaengigkeiten
       )
     }
 
-    expect(gerufen.map((ruf) => ruf.anbieter.denkt)).toEqual([true, true, true, true])
+    expect(gerufen.map((ruf) => ruf.anbieter.denkt)).toEqual([true, true, true])
     expect(gerufen.map((ruf) => ruf.anbieter.denken)).toEqual([
       { thinking: { type: 'enabled' }, reasoning_effort: 'low' },
-      { reasoning: { effort: 'xhigh' } },
-      { reasoning: { effort: 'xhigh' } },
-      { reasoning: { effort: 'low' } },
+      { chat_template_kwargs: { thinking: true } },
+      { chat_template_kwargs: { thinking: true } },
     ])
     // denk-token sind ausgabe-token: ohne eigenen deckel frisst das denken die
     // antwort, und eine leere antwort mit `length` geht ohne fehler durch.
@@ -434,10 +438,10 @@ describe('ENIs modellverbindung', () => {
   })
 
   it('nimmt ein erfundenes `denkt` nicht als wahrheit', async () => {
-    const { abhaengigkeiten, gerufen } = deps({ infron: 'sk-infron' })
+    const { abhaengigkeiten, gerufen } = deps({ marin: 'sk-marin' })
     for (const denkt of ['ja', 1, {}, null]) {
       await behandleEni(
-        anfrage({ chatId: 'c1', text: 'hallo', modell: 'qwen-flash', denkt }),
+        anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin', denkt }),
         abhaengigkeiten
       )
     }
@@ -446,7 +450,7 @@ describe('ENIs modellverbindung', () => {
   })
 
   it('schaltet das vordenken in beiden stellungen ausdruecklich', () => {
-    // Qwen und `deepseek-flash` denken von sich aus vor.
+    // `deepseek-flash` und marin denken von sich aus vor.
     // eine stellung ohne eigene angabe waere also nicht "wie das modell es
     // macht", sondern unabsichtlich langsam beziehungsweise teuer.
     for (const anbieter of ANBIETER) {
@@ -457,31 +461,30 @@ describe('ENIs modellverbindung', () => {
 
   it('sagt der oberflaeche, wer vordenken kann und was es dort kostet', async () => {
     const { abhaengigkeiten } = deps({
-      schluessel: 'sk-deepseek', infron: 'infron-test',
+      schluessel: 'sk-deepseek', marin: 'marin-test',
     })
     const liste = (await (await behandleEni(anfrage({ pruefen: true }), abhaengigkeiten)).json())
       .anbieter as Array<{ id: string; denkbar: boolean; denkHinweis: string }>
 
     expect(liste.every((eintrag) => eintrag.denkbar)).toBe(true)
-    // bei deepseek kostet die denkzeit geld, bei den anderen nur zeit. ein
-    // satz fuer alle drei waere bei einem davon gelogen.
+    // bei deepseek kostet die denkzeit geld, bei marin steht nur die zeit dran.
     const deepseek = liste.find((eintrag) => eintrag.id === 'deepseek')!
     expect(deepseek.denkHinweis).toContain('geld')
-    expect(liste.find((eintrag) => eintrag.id === 'qwen-flash')!.denkHinweis).not.toContain('geld')
+    expect(liste.find((eintrag) => eintrag.id === 'deepseek-marin')!.denkHinweis).not.toContain('geld')
   })
 
   it('nimmt ohne wahl den ersten anbieter, fuer den ein schluessel steht', async () => {
-    // nur infron gesetzt: ein client, der von der wahl nichts weiss, darf
+    // nur marin gesetzt: ein client, der von der wahl nichts weiss, darf
     // deswegen nicht auf einen fehlenden deepseek-schluessel laufen.
-    const { abhaengigkeiten, gerufen } = deps({ schluessel: '', infron: 'sk-infron' })
+    const { abhaengigkeiten, gerufen } = deps({ schluessel: '', marin: 'sk-marin' })
     const antwort = await behandleEni(anfrage({ chatId: 'c1', text: 'hallo' }), abhaengigkeiten)
 
     expect(antwort.status).toBe(200)
-    expect(gerufen[0]!.anbieter.id).toBe('qwen-flash')
+    expect(gerufen[0]!.anbieter.id).toBe('deepseek-marin')
   })
 
   it('schlaegt eine erfundene modell-id ab, statt sie irgendwohin zu tragen', async () => {
-    const { abhaengigkeiten, gerufen } = deps({ infron: 'sk-infron' })
+    const { abhaengigkeiten, gerufen } = deps({ marin: 'sk-marin' })
     const antwort = await behandleEni(
       anfrage({ chatId: 'c1', text: 'hallo', modell: 'https://boese.example/v1' }),
       abhaengigkeiten
@@ -494,14 +497,14 @@ describe('ENIs modellverbindung', () => {
   it('sagt beim namen, wenn fuer das gewaehlte modell kein schluessel steht', async () => {
     const { abhaengigkeiten, gerufen } = deps({ schluessel: 'sk-deepseek' })
     const antwort = await behandleEni(
-      anfrage({ chatId: 'c1', text: 'hallo', modell: 'qwen-flash' }),
+      anfrage({ chatId: 'c1', text: 'hallo', modell: 'deepseek-marin' }),
       abhaengigkeiten
     )
 
     expect(antwort.status).toBe(503)
     const inhalt = await antwort.json()
     expect(inhalt.code).toBe('kein_schluessel')
-    expect(inhalt.error).toContain('qwen 3.8 flash')
+    expect(inhalt.error).toContain('deepseek 4.1 flash')
     expect(gerufen).toHaveLength(0)
   })
 

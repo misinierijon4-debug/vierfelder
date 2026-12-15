@@ -30,7 +30,7 @@ function App(){
  <EniEingabe gesperrt={wartet} onVorlegen={()=>setWartet(true)} onAbbrechen={wartet?()=>setWartet(false):undefined}
  anhaengenMoeglich anhaenge={[]} onAnhaengen={()=>{}} onAnhangEntfernen={()=>{}}
  rollenwahl={<EniRollenwahl kontoId={null} gesperrt={wartet} api={api}/>}
- modellwahl={<EniModellwahl anbieter={[{id:'test',name:'qwen 3.8 flash',denkbar:true,denkHinweis:'',warnung:''}]} gewaehlt="test" denkt offen={false} gesperrt={wartet} onUmschalten={()=>{}} onSchliessen={()=>{}} onWaehlen={()=>{}} onDenken={()=>{}}/>}/>
+ modellwahl={<EniModellwahl anbieter={[{id:'test',name:'deepseek 4.1 flash',denkbar:true,denkHinweis:'',warnung:''}]} gewaehlt="test" denkt offen={false} gesperrt={wartet} onUmschalten={()=>{}} onSchliessen={()=>{}} onWaehlen={()=>{}} onDenken={()=>{}}/>}/>
  </div></main>
 }
 createRoot(document.getElementById('root')!).render(<App/>);`)

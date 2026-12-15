@@ -30,7 +30,6 @@ const ziel = `${url.replace(/\/+$/, '')}/functions/v1/eni`
 
 const SETZEN = [
   '  npx supabase secrets set DEEPSEEK_API_KEY=sk-DEIN-SCHLUESSEL',
-  '  npx supabase secrets set INFRON_API_KEY=DEIN-INFRON-SCHLUESSEL',
   '  npx supabase secrets set MARIN_API_KEY=DEIN-MARIN-SCHLUESSEL',
 ]
 

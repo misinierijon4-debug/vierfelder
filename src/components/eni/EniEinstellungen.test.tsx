@@ -235,10 +235,10 @@ describe('ENI anpassen: Rollen recherchieren', () => {
   })
 
   it('zeigt, warum eine Recherche gescheitert ist', async () => {
-    const dienst = recherche([akteStand({ status: 'fehler', akte: '', fehler: 'Für die Recherche fehlt INFRON_API_KEY.' })])
+    const dienst = recherche([akteStand({ status: 'fehler', akte: '', fehler: 'Für die Recherche fehlt MARIN_API_KEY.' })])
     await zeige(mitRolle(), { recherche: dienst })
     await klick(screen.getByRole('button', { name: /Aajonus Vonderplanitz/ }))
-    expect(screen.getByText(/Für die Recherche fehlt INFRON_API_KEY/)).toBeInTheDocument()
+    expect(screen.getByText(/Für die Recherche fehlt MARIN_API_KEY/)).toBeInTheDocument()
     await klick(screen.getByRole('button', { name: 'nochmal recherchieren' }))
     expect(dienst.starten).toHaveBeenCalled()
   })

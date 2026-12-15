@@ -3,7 +3,7 @@ import {
   ausZeile,
   arbeite,
   behandleRecherche,
-  freiesModell,
+  rechercheModell,
   passtZumNamen,
   PAUSE_NACH_FEHLER_MS,
   seitenAusTavily,
@@ -229,10 +229,10 @@ describe('eni-recherche: arbeiten', () => {
     const { db, stand } = datenbank(zeile())
     const d: RechercheDienste = {
       ...dienste(),
-      wikipedia: async () => Promise.reject(new DauerFehler('Für die Recherche fehlt INFRON_API_KEY.')),
+      wikipedia: async () => Promise.reject(new DauerFehler('Für die Recherche fehlt MARIN_API_KEY.')),
     }
     expect(await arbeite(stand()!, db, d, { start: 0, jetzt: () => 0, protokoll: protokoll() })).toBe('fehler')
-    expect(stand()).toMatchObject({ status: 'fehler', fehler: 'Für die Recherche fehlt INFRON_API_KEY.', gesperrt_bis: null })
+    expect(stand()).toMatchObject({ status: 'fehler', fehler: 'Für die Recherche fehlt MARIN_API_KEY.', gesperrt_bis: null })
   })
 
   it('sagt, wenn modell oder suche die ganze zeit nicht geantwortet haben', async () => {
@@ -326,22 +326,22 @@ describe('eni-recherche: netz', () => {
     expect(passtZumNamen('Muhammad Ali', 'Boxen')).toBe(false)
   })
 
-  it('rechnet mit dem kostenlosen qwen-modell, ohne vordenken', async () => {
+  it('rechnet mit deepseek 4.1 flash ueber marin, ohne vordenken', async () => {
     const http = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      expect(String(url)).toBe('https://llm.onerouter.pro/v1/chat/completions')
+      expect(String(url)).toBe('https://fabric.marin.io/v1/chat/completions')
       const rumpf = JSON.parse(String(init?.body))
-      expect(rumpf.model).toBe('qwen/qwen3.8-flash:free')
-      expect(rumpf.reasoning).toEqual({ effort: 'none' })
+      expect(rumpf.model).toBe('deepseek-v4.1-flash-1214')
+      expect(rumpf.chat_template_kwargs).toEqual({ thinking: false })
       expect(rumpf.max_tokens).toBe(1234)
       expect(rumpf.messages.map((m: { role: string }) => m.role)).toEqual(['system', 'user'])
       return new Response(JSON.stringify({ choices: [{ message: { content: 'Notiz' } }] }))
     })
-    const modell = freiesModell((name) => (name === 'INFRON_API_KEY' ? 'key' : undefined), http as typeof fetch)
+    const modell = rechercheModell((name) => (name === 'MARIN_API_KEY' ? 'key' : undefined), http as typeof fetch)
     expect(await modell({ system: 's', nutzer: 'n', maxTokens: 1234, fristMs: 1000 })).toBe('Notiz')
-    const ohne = freiesModell(() => undefined, http as typeof fetch)
-    await expect(ohne({ system: 's', nutzer: 'n', maxTokens: 1, fristMs: 1 })).rejects.toThrow('INFRON_API_KEY')
+    const ohne = rechercheModell(() => undefined, http as typeof fetch)
+    await expect(ohne({ system: 's', nutzer: 'n', maxTokens: 1, fristMs: 1 })).rejects.toThrow('MARIN_API_KEY')
     const mit = (status: number) =>
-      freiesModell(() => 'key', (async () => new Response('', { status })) as typeof fetch)({ system: '', nutzer: '', maxTokens: 1, fristMs: 1 })
+      rechercheModell(() => 'key', (async () => new Response('', { status })) as typeof fetch)({ system: '', nutzer: '', maxTokens: 1, fristMs: 1 })
     await expect(mit(401)).rejects.toBeInstanceOf(DauerFehler)
     await expect(mit(429)).rejects.not.toBeInstanceOf(DauerFehler)
     await expect(mit(400)).rejects.not.toBeInstanceOf(DauerFehler)

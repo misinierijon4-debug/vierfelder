@@ -36,8 +36,8 @@ import {
  * jeder Start bekommt eine neue, und gespeichert wird nur mit der eigenen.
  */
 
-/** das kostenlose modell aus `eniAnbieter.ts`. viele lange aufrufe kosten hier nichts */
-export const RECHERCHE_MODELL = 'qwen-flash'
+/** das recherchemodell aus `eniAnbieter.ts`: deepseek 4.1 flash ueber marin, ohne vordenken */
+export const RECHERCHE_MODELL = 'deepseek-marin'
 
 /**
  * So lange darf ein Aufruf arbeiten. Supabase beendet eine Function nach 150
@@ -228,8 +228,8 @@ export function wikipediaSuche(http: typeof fetch): RechercheDienste['wikipedia'
   }
 }
 
-/** das kostenlose modell, ohne vordenken: viele kurze lese-aufrufe statt einer langen denkzeit */
-export function freiesModell(
+/** das recherchemodell, ohne vordenken: viele kurze lese-aufrufe statt einer langen denkzeit */
+export function rechercheModell(
   umgebung: (name: string) => string | undefined,
   http: typeof fetch,
 ): RechercheDienste['modell'] {
@@ -451,7 +451,7 @@ export async function behandleRecherche(request: Request, deps: RechercheAbhaeng
   const dienste: RechercheDienste = deps.dienste ?? {
     suche: tavilySuche(deps.umgebung('TAVILY_API_KEY')?.trim() ?? '', http),
     wikipedia: wikipediaSuche(http),
-    modell: freiesModell(deps.umgebung, http),
+    modell: rechercheModell(deps.umgebung, http),
   }
   const arbeit = arbeite(zeile, db, dienste, { start, jetzt, protokoll: deps.protokoll }).catch((ursache) => {
     deps.protokoll.error('eni-recherche: unerwartet', ursache)
