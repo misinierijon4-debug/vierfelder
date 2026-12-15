@@ -761,6 +761,20 @@ Migration.
 
 Zurückrollen: `eni` mit `c413a42` (Version 68).
 
+## Edge Function `eni` Version 70 und 71: Bilder für Marin, Denkregler (15.12.2026)
+
+- **v70** aus `ab10436` (#121): Marin ruft keine Bildadressen ab und lehnte jedes
+  Foto mit HTTP 400 ab. Seitdem lädt die Function Bilder für Marin selbst und
+  schickt sie als data-URL (`bildweg` in `eniAnbieter.ts`). Geprüft: `pruefen`
+  liefert 200, ohne Anmeldung 401; direkt an Marin liest das Modell ein
+  1280-px-Arbeitsblatt.
+- **v71** aus `86543da` (#122): Denkregler aus · normal · max. Bei max denkt
+  das Modell bis 100 s ab Eingang, danach schreibt ein zweiter Aufruf die
+  Antwort aus den Überlegungen (`eniDenken.ts`). Geprüft: `pruefen` meldet
+  `maxbar: true` für alle drei Modelle; Pages-Lauf `49673674258` erfolgreich;
+  der Schnitt lief echt gegen Marin (25 s denken, Antwort aus Notizen nach 5 s).
+- Zurück: dieselbe Einzeile mit `ab10436` (nur Bild-Fix) oder `6abab2b` (v69).
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien
