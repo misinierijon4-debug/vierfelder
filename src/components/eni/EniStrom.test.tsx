@@ -80,7 +80,7 @@ describe('nachrichtenaktionen', () => {
     expect(screen.getByRole('button', { name: 'kopiert' })).toBeInTheDocument()
   })
 
-  it('bearbeitet nur eigene nachrichten und sendet den neuen text weiter', async () => {
+  it('holt nur eigene nachrichten zum bearbeiten ins feld, statt im verlauf ein zweites feld aufzumachen', async () => {
     const onBearbeiten = vi.fn()
     const nutzer = userEvent.setup()
     render(
@@ -95,15 +95,36 @@ describe('nachrichtenaktionen', () => {
 
     expect(screen.getAllByRole('button', { name: 'eigene nachricht bearbeiten' })).toHaveLength(1)
     await nutzer.click(screen.getByRole('button', { name: 'eigene nachricht bearbeiten' }))
-    const feld = screen.getByRole('textbox', { name: 'eigene nachricht bearbeiten' })
-    await nutzer.clear(feld)
-    await nutzer.type(feld, 'wie stehe ich diese woche gegen koray')
-    await nutzer.click(screen.getByRole('button', { name: 'Neu absenden' }))
 
-    expect(onBearbeiten).toHaveBeenCalledWith(
-      ZEILEN[0],
-      'wie stehe ich diese woche gegen koray'
+    expect(onBearbeiten).toHaveBeenCalledWith(ZEILEN[0])
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('zeigt, welche nachricht im feld steht, und laesst zuruecktreten, was ersetzt wird', () => {
+    const zeilen: EniZeile[] = [
+      ...ZEILEN,
+      { id: 'z3', rolle: 'mensch', text: 'und beim lesen?', erstellt: '2026-09-11T18:01:00.000Z' },
+      { id: 'z4', rolle: 'eni', text: 'Da liegst du vorn.', erstellt: '2026-09-11T18:01:05.000Z' },
+    ]
+    render(
+      <EniStrom
+        zeilen={zeilen}
+        me="erijon"
+        prueft={false}
+        onBearbeiten={vi.fn()}
+        bearbeitetId="z1"
+        onAuftakt={vi.fn()}
+      />
     )
+
+    expect(screen.getAllByText('wird bearbeitet')).toHaveLength(1)
+    // der alte text bleibt zum vergleichen stehen
+    expect(screen.getByText('wie stehe ich gegen koray')).toBeInTheDocument()
+    const stifte = screen.getAllByRole('button', { name: 'eigene nachricht bearbeiten' })
+    expect(stifte[0]).toBeDisabled()
+    expect(stifte[1]).toBeEnabled()
+    const zeilenImVerlauf = screen.getByLabelText('dialog mit ENI').querySelectorAll(':scope > li')
+    expect([...zeilenImVerlauf].map((li) => li.hasAttribute('data-faellt-weg'))).toEqual([false, true, true, true])
   })
 })
 

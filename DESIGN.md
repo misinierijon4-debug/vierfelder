@@ -2385,3 +2385,31 @@ jedes zeichen in seiner zelle steht. `0{,}03` war ein komma mit luft
 dahinter („0, 03“) und ist jetzt eine zahl. Und die sprungleiste sprang in
 Chrome nicht: jeder fokuswechsel zog die liste wieder ans ende, auch ohne
 tastatur. Das tut der viewport-hook jetzt nur noch, wenn sich die höhe ändert.
+
+## 57. Nachtrag: eigene nachricht bearbeiten (16.12.2026)
+
+Erijons foto vom selben abend: er bearbeitet „Lese mal bitte die Aufgaben“.
+Die nachricht klappte im verlauf zu einem zweiten textfeld auf. Dessen
+oberkante lag unter dem kopf, darunter „Abbrechen“ und ein grauer knopf
+„Neu absenden“, der wie gesperrt aussah, dann das bild, und ganz unten das
+leere hauptfeld mit eigenem senden. Zwei felder auf einmal, und iOS legte
+über die tastatur noch pfeile zum springen zwischen ihnen.
+
+**Bearbeitet wird unten, im einen feld.** Der stift holt den text in die
+eingabe, der cursor steht am ende, die tastatur kommt direkt darunter. Über
+dem text steht eine kopfzeile mit dem strich in der eigenen farbe:
+„nachricht bearbeiten“ und, was der haken auslöst („ENIs antwort darauf wird
+ersetzt.“, bei mehr „die 3 nachrichten danach werden ersetzt.“). Rechts ein
+kreuz, Escape tut dasselbe. Senden wird zum haken und bleibt aus, solange
+sich nichts geändert hat. Neue anhänge gehen beim bearbeiten nicht, die
+alten bleiben an der nachricht.
+
+**Der verlauf zeigt, was passiert.** Die nachricht im feld steht mit
+„wird bearbeitet“ und etwas hellerer fläche da, ihr stift ist aus. Alles
+danach tritt auf 35 % zurück: lesbar, aber sichtbar das, was ersetzt wird.
+Nichts verschwindet und nichts springt; die knopfleiste bleibt stehen.
+
+**Der entwurf geht nur zur seite.** Was vorher im feld stand, samt anhängen,
+steht nach dem haken oder dem abbrechen wieder da, auch beim chatwechsel.
+Scheitert schon das speichern, bleibt der neue text im feld, statt verloren
+zu gehen.

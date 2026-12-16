@@ -26,11 +26,14 @@ function App(){
  const [wartet,setWartet]=useState(false);
  const [offen,setOffen]=useState(false);
  const [stufe,setStufe]=useState('aus');
+ const [bearb,setBearb]=useState(null);
+ const [vorgabe,setVorgabe]=useState(null);
+ const bearbeite=()=>{setBearb({original:'Lese mal bitte die Aufgaben',folgen:1,farbe:'#e8b04a',onAbbrechen:()=>{setBearb(null);setVorgabe({text:'',nr:Date.now()})}});setVorgabe({text:'Lese mal bitte die Aufgaben',nr:Date.now()})};
  const modelle=[{id:'test',name:'deepseek 4.1 flash',modell:'m',denkbar:true,denkHinweis:'langsamer, dafür gründlicher.',maxbar:true,maxHinweis:'denkt bis zu zwei minuten, für schwere aufgaben.',warnung:''},{id:'zwei',name:'deepseek 4.1 unzensiert',modell:'m',denkbar:true,denkHinweis:'langsamer, dafür gründlicher.',maxbar:true,maxHinweis:'denkt bis zu zwei minuten, für schwere aufgaben.',warnung:'versuchsmodell, gibt interne anweisungen preis'}];
  return <main style={{height:'100dvh',display:'flex',flexDirection:'column',padding:16}}>
- <p style={{flex:1}}>ENI · Eingabevorschau mit Testdaten</p>
+ <p style={{flex:1}}>ENI · Eingabevorschau mit Testdaten <button type="button" onClick={bearbeite}>bearbeiten testen</button></p>
  <div style={{width:'100%',maxWidth:560,margin:'0 auto'}}>
- <EniEingabe gesperrt={wartet} onVorlegen={()=>setWartet(true)} onAbbrechen={wartet?()=>setWartet(false):undefined}
+ <EniEingabe gesperrt={wartet} onVorlegen={()=>{setWartet(true);setBearb(null)}} bearbeitung={bearb} vorgabe={vorgabe} onAbbrechen={wartet?()=>setWartet(false):undefined}
  anhaengenMoeglich anhaenge={[]} onAnhaengen={()=>{}} onAnhangEntfernen={()=>{}}
  rollenwahl={<EniRollenwahl kontoId={null} gesperrt={wartet} api={api}/>}
  modellwahl={<EniModellwahl anbieter={modelle} gewaehlt="test" denkstufe={stufe} offen={offen} gesperrt={wartet} onUmschalten={()=>setOffen((o)=>!o)} onSchliessen={()=>setOffen(false)} onWaehlen={()=>{}} onDenken={setStufe}/>}/>
@@ -119,10 +122,36 @@ createRoot(document.getElementById('root')!).render(<App/>);`)
     assert.equal(new Set(flaechen).size, 2, 'genau eine Raste hebt sich ab')
     assert.notEqual(flaechen[2], flaechen[0], 'die gewählte Raste hebt sich ab')
     await page.screenshot({ path: new URL(`eni-denkregler-${breite}.png`, bilder).pathname })
+    await page.keyboard.press('Escape')
+    await page.mouse.click(5, 5)
+
+    // bearbeiten: dieselbe eingabe, eine kopfzeile darueber, ein haken statt senden
+    await page.getByRole('button', { name: 'bearbeiten testen' }).click()
+    const bearbeitung = page.getByRole('textbox', { name: 'eigene nachricht bearbeiten' })
+    assert.equal(await bearbeitung.inputValue(), 'Lese mal bitte die Aufgaben')
+    assert.equal(await page.getByRole('textbox').count(), 1, 'beim Bearbeiten gibt es genau ein Feld')
+    const kreuz = await page.getByRole('button', { name: 'bearbeiten abbrechen' }).boundingBox()
+    const kopf = await page.locator('.eni-bearbeiten').boundingBox()
+    const huelle = await page.locator('.eni-eingabe-feld').boundingBox()
+    assert.ok(kreuz.width >= 44 && kreuz.height >= 44, 'Abbrechen hat 44px Trefferfläche')
+    assert.ok(kreuz.x + kreuz.width <= huelle.x + huelle.width + 0.5 && kopf.y >= huelle.y, 'Kopfzeile liegt im Feld')
+    assert.ok(kopf.height <= 50, `Kopfzeile bleibt eine Daumenhöhe (${kopf.height}px)`)
+    const haken = page.getByRole('button', { name: 'neu absenden' })
+    assert.equal(await haken.isDisabled(), true, 'unverändert geht nichts ab')
+    assert.equal(await page.getByRole('button', { name: 'bild, PDF oder datei anhängen' }).count(), 0)
+    await bearbeitung.fill('Lies bitte die Aufgaben vor')
+    assert.equal(await haken.isEnabled(), true)
+    assert.equal(await page.locator('.eni-eingabe').evaluate((el) => el.scrollWidth <= el.clientWidth), true, 'Eingabe läuft beim Bearbeiten nicht über')
+    await page.screenshot({ path: new URL(`eni-bearbeiten-${breite}.png`, bilder).pathname })
+    await bearbeitung.press('Escape')
+    // der entwurf kommt nach dem naechsten bild zurueck
+    await page.waitForFunction(() => document.querySelector('.eni-eingabe textarea')?.value === '', null, { timeout: 2000 })
+    assert.equal(await page.locator('.eni-bearbeiten').count(), 0, 'Escape bricht ab')
+    assert.equal(await page.getByRole('textbox', { name: 'was du ENI vorlegst' }).inputValue(), '')
     assert.deepEqual(fehler, [])
     await page.close()
   }
-  console.log('PASS: 320/375/390/430/1280px, 844/460px Höhe, lange Rolle, Modell in der Leiste, Mikrofon, Senden/Stoppen, Entwurf, Rollenmenü und Denkregler; keine Überlappung oder JS-Fehler.')
+  console.log('PASS: 320/375/390/430/1280px, 844/460px Höhe, lange Rolle, Modell in der Leiste, Mikrofon, Senden/Stoppen, Entwurf, Rollenmenü, Denkregler und Bearbeiten; keine Überlappung oder JS-Fehler.')
 } finally {
   await browser.close()
   await unlink(harness).catch(() => {})
