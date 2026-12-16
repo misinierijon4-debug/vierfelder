@@ -334,7 +334,13 @@ const INITIAL_GZIP_BUDGET = 243 * 1024
 // (855865 Byte), gzip 246705 auf 246703 (nur Chunk-Namen).
 // Dafuer 3 KiB kontrollierter Spielraum; beide Grenzen bleiben harte
 // Buildfehler.
-const GESAMT_GZIP_BUDGET = 332 * 1024
+// Eigene Nachricht im Eingabefeld bearbeiten statt in einem zweiten Feld im
+// Verlauf: Kopfzeile, Haken, Entwurf zur Seite legen, blasse Folgezeilen.
+// Alles im ENI-Lazy-Chunk, die Form steht in `index.css`. Gesamt vorher
+// 339919, nachher 340180 Byte gzip; initial roh gleich (855865 Byte).
+// Dafuer 1 KiB kontrollierter Spielraum; beide Grenzen bleiben harte
+// Buildfehler.
+const GESAMT_GZIP_BUDGET = 333 * 1024
 if (initialGzip > INITIAL_GZIP_BUDGET) {
   throw new Error(
     `Initiales JavaScript-Budget ueberschritten: ${initialGzip} > ${INITIAL_GZIP_BUDGET} Byte gzip`

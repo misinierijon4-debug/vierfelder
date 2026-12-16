@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { VorbereiteterAnhang } from '../../lib/eniAnhang'
-import { EniEingabe } from './EniEingabe'
+import { EniEingabe, folgenText } from './EniEingabe'
 
 /** dieselbe attrappe wie in eniDiktat.test, hier fuer die ganze eingabe */
 class Erkennung {
@@ -152,6 +152,63 @@ describe('was vorgelegt werden darf', () => {
     const props = zeige()
     fireEvent.paste(feld(), { clipboardData: { files: [] } })
     expect(props.onAnhaengen).not.toHaveBeenCalled()
+  })
+})
+
+describe('beim bearbeiten', () => {
+  function bearbeite(folgen = 1) {
+    const onAbbrechen = vi.fn()
+    const props = zeige({
+      bearbeitung: { original: 'ich trainiere heute', folgen, farbe: '#e8b04a', onAbbrechen },
+      vorgabe: { text: 'ich trainiere heute', nr: 1 },
+    })
+    return { ...props, onAbbrechen }
+  }
+  const bearbeitungsfeld = () => screen.getByRole('textbox', { name: 'eigene nachricht bearbeiten' })
+
+  it('nimmt die nachricht ins eine feld und sagt, was der haken ersetzt', () => {
+    bearbeite()
+    expect(bearbeitungsfeld()).toHaveValue('ich trainiere heute')
+    expect(bearbeitungsfeld()).toHaveFocus()
+    expect(screen.getByText('nachricht bearbeiten')).toBeInTheDocument()
+    expect(screen.getByText('ENIs antwort darauf wird ersetzt.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'vorlegen' })).not.toBeInTheDocument()
+  })
+
+  it('schickt erst ab, wenn sich etwas geaendert hat', () => {
+    const props = bearbeite()
+    const haken = screen.getByRole('button', { name: 'neu absenden' })
+    expect(haken).toBeDisabled()
+    fireEvent.keyDown(bearbeitungsfeld(), { key: 'Enter' })
+    expect(props.onVorlegen).not.toHaveBeenCalled()
+
+    fireEvent.change(bearbeitungsfeld(), { target: { value: '  ich trainiere morgen ' } })
+    expect(haken).toBeEnabled()
+    fireEvent.click(haken)
+    expect(props.onVorlegen).toHaveBeenCalledWith('ich trainiere morgen')
+  })
+
+  it('bricht mit dem kreuz und mit escape ab', () => {
+    const props = bearbeite()
+    fireEvent.click(screen.getByRole('button', { name: 'bearbeiten abbrechen' }))
+    fireEvent.keyDown(bearbeitungsfeld(), { key: 'Escape' })
+    expect(props.onAbbrechen).toHaveBeenCalledTimes(2)
+    expect(props.onVorlegen).not.toHaveBeenCalled()
+  })
+
+  it('nimmt beim bearbeiten keine neuen anhaenge an', () => {
+    const props = bearbeite()
+    expect(screen.queryByRole('button', { name: 'bild, PDF oder datei anhängen' })).not.toBeInTheDocument()
+    fireEvent.paste(bearbeitungsfeld(), {
+      clipboardData: { files: [new File(['x'], 'screenshot.png', { type: 'image/png' })] },
+    })
+    expect(props.onAnhaengen).not.toHaveBeenCalled()
+  })
+
+  it('nennt die folgen genau', () => {
+    expect(folgenText(0)).toBe('ENI antwortet darauf neu.')
+    expect(folgenText(1)).toBe('ENIs antwort darauf wird ersetzt.')
+    expect(folgenText(3)).toBe('die 3 nachrichten danach werden ersetzt.')
   })
 })
 

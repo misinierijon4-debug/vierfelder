@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
 import { BILDSCHIRM, EASE } from '../../lib/motion'
 import { IconArrowUp, IconCaretLeft, IconPlus } from './EniSymbole'
@@ -29,12 +29,14 @@ import {
 } from '../../lib/eniAnhang'
 import type { VorbereiteterAnhang } from '../../lib/eniAnhang'
 import { useStimme, weckeStimme } from '../../lib/eniStimme'
+import { user as userDef } from '../../lib/types'
 import type { UserId } from '../../lib/types'
 import { fuehreAktionAus, fuehreErinnerungAus, fuehreEssenAus } from '../../lib/eniAktion'
 import type { EniAktion } from '../../lib/eniAktion'
 import { mahlzeitenSpeicher } from '../../lib/mahlzeitenSpeicher'
 import type { Backend } from '../../lib/backend'
 import { EniEingabe } from './EniEingabe'
+import type { EniBearbeitung } from './EniEingabe'
 import { EniWissenDialog } from './EniWissenDialog'
 import { EniEinstellungen } from './EniEinstellungen'
 import { legeErinnerungAn } from '../../lib/eniWissen'
@@ -240,9 +242,18 @@ export function EniApp({
 
   // Entwurfsverwaltung je Chat: Entwuerfe bleiben beim Chatwechsel und bei Fehlern erhalten
   const aktuellerTextRef = useRef('')
+  const anhaengeRef = useRef(anhaenge)
+  anhaengeRef.current = anhaenge
   const entwuerfeRef = useRef<Map<string | null, { text: string; anhaenge: VorbereiteterAnhang[] }>>(
     new Map()
   )
+  /**
+   * Die eigene Nachricht, die gerade im Eingabefeld steht, und was vorher
+   * darin stand. Der Entwurf geht nur zur Seite: nach dem Haken oder dem
+   * Abbrechen steht er wieder da, samt Anhaengen.
+   */
+  const [bearbeitet, setBearbeitet] = useState<EniZeile | null>(null)
+  const beiseiteRef = useRef<{ text: string; anhaenge: VorbereiteterAnhang[] } | null>(null)
 
   const stimme = useStimme()
 
@@ -642,6 +653,25 @@ export function EniApp({
     [geber, prueft, stimme, vorlesen]
   )
 
+  // der stift kommt nur an eigene zeilen und ist aus, solange ENI antwortet
+  const oeffneBearbeitung = useCallback((zeile: EniZeile, text = zeile.text) => {
+    // wer von einer nachricht zur naechsten wechselt, behaelt den ersten entwurf
+    beiseiteRef.current ??= { text: aktuellerTextRef.current, anhaenge: anhaengeRef.current }
+    setAnhaenge([])
+    setBearbeitet(zeile)
+    vorgabeNr.current += 1
+    setVorgabe({ text, nr: vorgabeNr.current })
+  }, [])
+
+  const holeEntwurfZurueck = useCallback(() => {
+    const entwurf = beiseiteRef.current ?? { text: '', anhaenge: [] }
+    beiseiteRef.current = null
+    setBearbeitet(null)
+    vorgabeNr.current += 1
+    setVorgabe({ text: entwurf.text, nr: vorgabeNr.current })
+    setAnhaenge(entwurf.anhaenge)
+  }, [])
+
   /**
    * Eine eigene Vorlage wird nicht nur im Browser umgeschrieben. Der Speicher
    * ersetzt genau diese Zeile und schneidet alles danach in einer Transaktion
@@ -668,10 +698,10 @@ export function EniApp({
       abortControllerRef.current = controller
 
       void (async () => {
-        let bearbeitet: EniZeile | null = null
+        let geschnitten: EniZeile | null = null
         try {
-          bearbeitet = await speicher.bearbeite(chatId, zeile.id, text)
-          if (aktiverChatRef.current === chatId) setZeilen([...davor, bearbeitet])
+          geschnitten = await speicher.bearbeite(chatId, zeile.id, text)
+          if (aktiverChatRef.current === chatId) setZeilen([...davor, geschnitten])
           if (controller.signal.aborted) throw new EniModellFehler('anfrage abgebrochen')
 
           const ergebnis = await geber.nochmal(
@@ -710,9 +740,13 @@ export function EniApp({
           // Wenn der Schnitt schon gespeichert wurde, bleibt die bearbeitete
           // Vorlage offen und kann wie jede unbeantwortete Vorlage nachgeholt
           // werden. Scheitert bereits der Schnitt, bleibt der alte Verlauf da.
-          if (bearbeitet) {
+          if (geschnitten) {
             letzterFehlversuchRef.current = istAbbruch ? null : { art: 'nochmal', chatId }
-            if (aktiverChatRef.current === chatId) setZeilen([...davor, bearbeitet])
+            if (aktiverChatRef.current === chatId) setZeilen([...davor, geschnitten])
+          } else if (!istAbbruch && aktiverChatRef.current === chatId) {
+            // der neue text ist nicht gespeichert: er geht zurueck ins feld, ein
+            // entwurf von inzwischen wieder zur seite
+            oeffneBearbeitung(zeile, text)
           }
           setFehler(
             istAbbruch
@@ -727,7 +761,32 @@ export function EniApp({
         }
       })()
     },
-    [geber, prueft, speicher, stimme, vorlesen, zeilen]
+    [geber, oeffneBearbeitung, prueft, speicher, stimme, vorlesen, zeilen]
+  )
+
+  // Der Haken im Feld: bearbeitete Nachricht neu absenden, sonst wie immer vorlegen.
+  const vorlegenOderBearbeiten = useCallback(
+    (text: string) => {
+      if (!bearbeitet) {
+        legeVor(text)
+        return
+      }
+      const zeile = bearbeitet
+      holeEntwurfZurueck()
+      if (text !== zeile.text.trim()) bearbeiteVorlage(zeile, text)
+    },
+    [bearbeiteVorlage, bearbeitet, holeEntwurfZurueck, legeVor]
+  )
+
+  const bearbeitung = useMemo<EniBearbeitung | null>(
+    () =>
+      bearbeitet && {
+        original: bearbeitet.text,
+        folgen: Math.max(0, zeilen.length - 1 - zeilen.findIndex((zeile) => zeile.id === bearbeitet.id)),
+        farbe: userDef(me).farbe,
+        onAbbrechen: holeEntwurfZurueck,
+      },
+    [bearbeitet, holeEntwurfZurueck, me, zeilen]
   )
 
   const holeWochenbericht = useCallback(
@@ -886,10 +945,13 @@ export function EniApp({
 
   // Entwurf speichern vor Chatwechsel
   const speichereAktuellenEntwurf = useCallback(() => {
-    entwuerfeRef.current.set(aktiverChatRef.current, {
-      text: aktuellerTextRef.current,
-      anhaenge,
-    })
+    // beim bearbeiten steht die alte nachricht im feld; gemerkt wird der entwurf dahinter
+    entwuerfeRef.current.set(
+      aktiverChatRef.current,
+      beiseiteRef.current ?? { text: aktuellerTextRef.current, anhaenge }
+    )
+    beiseiteRef.current = null
+    setBearbeitet(null)
   }, [anhaenge])
 
   const oeffneChat = useCallback(
@@ -961,13 +1023,15 @@ export function EniApp({
           if (chatId === aktiverChat) {
             setAktiverChat(null)
             setZeilen([])
+            // mit dem chat geht die nachricht, die gerade im feld stand
+            holeEntwurfZurueck()
           }
         } catch {
           setFehler('der chat wurde nicht gelöscht.')
         }
       })()
     },
-    [aktiverChat, speicher, stimme]
+    [aktiverChat, holeEntwurfZurueck, speicher, stimme]
   )
 
   return (
@@ -1101,7 +1165,8 @@ export function EniApp({
             bildAdressen={adressen}
             spricht={stimme.spricht}
             onVorlesen={stimme.moeglich ? lieseVor : undefined}
-            onBearbeiten={bearbeiteVorlage}
+            onBearbeiten={oeffneBearbeitung}
+            bearbeitetId={bearbeitet?.id ?? null}
             onAuftakt={uebernimmAuftakt}
             feldBelegt={feldBelegt}
             aktionenGesperrt={prueft}
@@ -1198,7 +1263,8 @@ export function EniApp({
           {anhangStatus && <p role="status" aria-live="polite" className="pb-2 text-xs text-kreide-60">{anhangStatus}</p>}
           <EniEingabe
             gesperrt={prueft || rolleSpeichert || geber === null || anhangStatus !== null}
-            onVorlegen={legeVor}
+            onVorlegen={vorlegenOderBearbeiten}
+            bearbeitung={bearbeitung}
             vorgabe={vorgabe}
             anhaengenMoeglich={anhaengenMoeglich}
             anhaenge={anhaenge}
