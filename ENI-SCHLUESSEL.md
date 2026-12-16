@@ -375,8 +375,9 @@ geht oder ein Client in eine Schleife läuft. Sie zählt Vorlagen, nicht Modelle
 umschalten umgeht sie nicht.
 
 **Die Websuche hat einen eigenen Schlüssel, und der kostet nichts.**
-`TAVILY_API_KEY` gibt 1.000 Suchen im Monat, ohne hinterlegte Karte. Ist er
-nicht gesetzt, sucht ENI über das OpenRouter-Web-Plugin, und das kostet
+`TAVILY_API_KEY` gibt 1.000 Suchen im Monat, ohne hinterlegte Karte. Beim
+Nachdenken recherchiert ENI mit mehreren Suchen je Frage (bei „normal“ bis
+vier, bei „max“ bis acht). Ist er nicht gesetzt, sucht ENI über das OpenRouter-Web-Plugin, und das kostet
 Guthaben. Einrichtung und Grenzen stehen in
 [ENI-INTERNET.md](ENI-INTERNET.md).
 

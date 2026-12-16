@@ -16,7 +16,7 @@ type Zeile = { rolle: 'user' | 'assistant'; text: string }
  * mit einem Wort aus dem Gespraech: ohne diese Zeile war nicht zu sehen, ob
  * das Modell „nein“ gesagt hat oder ob seine Antwort verworfen wurde.
  */
-export type Planweg = 'regel' | 'direkt' | 'modell' | 'unlesbar' | 'fehler'
+export type Planweg = 'regel' | 'direkt' | 'modell' | 'unlesbar' | 'verworfen' | 'fehler'
 export type Suchplan = {
   frage: string | null
   /** eine zweite Formulierung, falls die erste nichts Passendes findet */
@@ -111,8 +111,11 @@ function ohneBefehl(frage: string): string {
   return rest || frage
 }
 
-/** Derselbe feste Schutz gilt fuer Nutzertext UND Modellvorschlag. */
-function oeffentlicheFrage(text: string): string | null {
+/**
+ * Derselbe feste Schutz gilt fuer Nutzertext UND Modellvorschlag — auch fuer
+ * die Nachfrage-Suchen der Recherche (`eniWebRecherche.ts`).
+ */
+export function oeffentlicheFrage(text: string): string | null {
   if (text.length > 400 || PRIVAT.test(text) || VERBOT.test(text)) return null
   const gefunden = suchauftrag(text)
   const frage = gefunden ? ohneBefehl(gefunden) : null
@@ -121,7 +124,7 @@ function oeffentlicheFrage(text: string): string | null {
 }
 
 /** das erste JSON-objekt der antwort, auch wenn das modell einen satz davor schreibt */
-function jsonObjekt(text: string): unknown {
+export function jsonObjekt(text: string): unknown {
   const roh = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
   try {
     return JSON.parse(roh)
@@ -133,13 +136,19 @@ function jsonObjekt(text: string): unknown {
   }
 }
 
-function liesPlan(text: string): { frage: string; ersatz: string | null } | null | undefined {
+/**
+ * `null`: keine Suche. `undefined`: nicht lesbar. `'verworfen'`: lesbar, aber
+ * die Suchanfrage fiel durch den Schutz (privat, zu kurz, nur ein Befehl) —
+ * im Protokoll getrennt, weil das eine eine Formatfrage ist und das andere
+ * eine des Inhalts.
+ */
+function liesPlan(text: string): { frage: string; ersatz: string | null } | null | 'verworfen' | undefined {
   try {
     const plan = jsonObjekt(text) as { suche?: unknown; frage?: unknown; ersatz?: unknown } | null
     if (plan?.suche === false) return null
     if (plan?.suche !== true || typeof plan.frage !== 'string') return undefined
     const frage = oeffentlicheFrage(plan.frage.trim())
-    if (!frage) return undefined
+    if (!frage) return 'verworfen'
     // die zweite formulierung ist kuer: faellt sie durch die pruefung, bleibt die erste
     const ersatz = typeof plan.ersatz === 'string' ? oeffentlicheFrage(plan.ersatz.trim()) : null
     return { frage, ersatz: ersatz && ersatz.toLowerCase() !== frage.toLowerCase() ? ersatz : null }
@@ -225,8 +234,8 @@ export async function planeWebsuche({ text, verlauf = [], bereit, signal, entsch
       abgebrochen,
     ])
     const plan = liesPlan(antwort)
-    weg = plan === undefined ? 'unlesbar' : 'modell'
-    if (plan) return { frage: plan.frage, ersatz: plan.ersatz, hinweis: '', weg }
+    weg = plan === undefined ? 'unlesbar' : plan === 'verworfen' ? 'verworfen' : 'modell'
+    if (plan && plan !== 'verworfen') return { frage: plan.frage, ersatz: plan.ersatz, hinweis: '', weg }
     if (plan === null && !zwingend) return { ...KEINE, weg }
   } catch {
     if (signal?.aborted) throw signal.reason ?? new DOMException('Abgebrochen', 'AbortError')

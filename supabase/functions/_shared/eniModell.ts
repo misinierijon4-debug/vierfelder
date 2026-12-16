@@ -6,12 +6,12 @@ import {
   nurGepruefteLinks,
   webLage,
   EniWebFehler,
-  EniWebLeer,
   MAX_RUECKBLICK_SUCHLAEUFE,
-  MAX_WEB_QUELLEN,
+  aufzaehlung,
   type FruehererSuchlauf,
   type WebQuelle,
 } from './eniWeb.ts'
+import { MAX_RECHERCHE_QUELLEN, recherchiere, type Recherche } from './eniWebRecherche.ts'
 import { ereignisStrom } from './eniStream.ts'
 import { publizierbarerSupabaseKey } from './supabaseKey.ts'
 import { subAusToken } from './token.ts'
@@ -272,9 +272,13 @@ export type EniDatenbank = {
  *
  * `gefunden` traegt Titel und Adresse, nie den Auszug: der Auszug ist fremder
  * Text und gehoert in den Systemtext, nicht auf den Bildschirm.
+ *
+ * `sucht` traegt die Suchanfragen dieser Runde. Sie sind schon durch den
+ * Schutz gegangen (`oeffentlicheFrage`) und gehen nur an die Person selbst:
+ * so sieht sie, wonach ENI gerade sucht, wie bei Claude oder ChatGPT.
  */
 export type Lage =
-  | { schritt: 'sucht' }
+  | { schritt: 'sucht'; fragen?: string[] }
   | { schritt: 'gefunden'; quellen: Array<{ titel: string; url: string }> }
   | { schritt: 'denkt' }
 
@@ -948,7 +952,8 @@ export async function behandleEni(
             .select('nachricht_id,nr,url,titel,auszug,erstellt')
             .eq('chat_id', chatId)
             .order('erstellt', { ascending: false })
-            .limit(MAX_WEB_QUELLEN * MAX_RUECKBLICK_SUCHLAEUFE),
+            // eine recherche beim nachdenken haengt bis zu zwoelf quellen an
+            .limit(MAX_RECHERCHE_QUELLEN * MAX_RUECKBLICK_SUCHLAEUFE),
         ]),
   ])
   if (profile.error) return antwort(500, { error: 'mitgliedschaft konnte nicht geprüft werden' })
@@ -1367,6 +1372,8 @@ export async function behandleEni(
     webHinweis: string,
     onText: ((text: string) => void) | undefined,
     signal: AbortSignal | undefined,
+    /** die suchanfragen einer recherche beim nachdenken; ohne sie gilt die einfache suche */
+    gesucht?: string[],
   ) =>
     deps.modell(
       {
@@ -1381,7 +1388,7 @@ export async function behandleEni(
             k.einstellungen,
             k.wissen,
             'DAUERHAFTES GEDAECHTNIS. Behaupte niemals, etwas gerade dauerhaft gespeichert, geaendert oder geloescht zu haben. Der Server bestaetigt echte Speichervorgaenge selbst. Normale Formulierungen wie „Kannst du dir das merken?“ werden vom Server verarbeitet; verlange keine spezielle Befehlsform. Wurde eine Bitte hier nicht eindeutig erkannt, frage kurz nach der konkreten Angabe oder Erinnerung. Behaupte niemals, ein neuer Eintrag wuerde automatisch einen alten ueberschreiben. Aktuelle Nutzerangaben gehen gespeicherten Angaben vor.',
-            web.length || frueherImChat.length ? webLage(web, frueherImChat) : '',
+            web.length || frueherImChat.length ? webLage(web, frueherImChat, gesucht ? { fragen: gesucht } : undefined) : '',
             webHinweis,
           ],
         }),
@@ -1584,51 +1591,57 @@ export async function behandleEni(
       urteil = (await vorab.antwort).trim()
     } else {
       vorab?.verwerfen()
+      /** die anfragen einer recherche beim nachdenken; bei der schnellen suche leer */
+      let recherchiert: string[] | undefined
       if (auftrag) {
-        melde?.({ schritt: 'sucht' })
         const suchbeginn = Date.now()
         /*
-         * Findet die erste Formulierung nichts Passendes, gilt die zweite des
-         * Entscheiders (andere Sprache, Fachbegriff, Buchtitel) — wie jemand,
-         * der richtig recherchiert und nicht nach dem ersten Versuch aufgibt.
-         * Ein Ausfall der Suche ist kein leerer Treffer: dann nicht nochmal.
+         * Ohne Denken eine schnelle Suche (die zweite Formulierung nur, wenn
+         * die erste nichts findet). Mit Denken recherchiert ENI: mehrere
+         * Suchen, die passenden Stellen der Seiten, ein Pruefer sagt, was noch
+         * fehlt, und danach wird gezielt nachgesucht (`eniWebRecherche.ts`).
          */
-        let gesucht: string[] = []
-        let ausfall = false
+        let ergebnis: Recherche | undefined
         try {
-          for (const frage of [auftrag, plan.ersatz].filter((f): f is string => Boolean(f))) {
-            gesucht = [...gesucht, frage]
-            try {
-              web = await (deps.webSuche ?? sucheWeb)(frage, deps.umgebung, signal)
-            } catch (webFehler) {
-              if (!(webFehler instanceof EniWebFehler)) throw webFehler
-              if (!(webFehler instanceof EniWebLeer)) {
-                deps.protokoll.error('eni: websuche nicht erreichbar, fahre ohne internet fort', webFehler)
-                ausfall = true
-                break
-              }
-              web = []
-            }
-            if (web.length) break
-          }
+          ergebnis = await recherchiere({
+            frage: auftrag,
+            ersatz: plan.ersatz,
+            stufe: anbieter.stufe,
+            text: vorlageText,
+            verlauf: kontext.map((z) => ({ rolle: z.rolle === 'mensch' ? 'user' as const : 'assistant' as const, text: z.text })),
+            signal,
+            beginn,
+            // die schnelle suche ruft wie bisher mit drei argumenten
+            suche: (frage, abbruch, seiten) => seiten
+              ? (deps.webSuche ?? sucheWeb)(frage, deps.umgebung, abbruch, undefined, { seiten: true })
+              : (deps.webSuche ?? sucheWeb)(frage, deps.umgebung, abbruch),
+            pruefe: (system, nachrichten, abbruch) => deps.modell(
+              { system: `${system}\nHeute: ${jetztMinute.tag}.`, nachrichten, signal: abbruch },
+              { ...mitVordenken(zeile, false), maxTokens: 400 }, modellSchluessel),
+            melde: (schritt) => melde?.(schritt.art === 'sucht'
+              ? { schritt: 'sucht', fragen: schritt.fragen }
+              // die treffer stehen damit auf dem bildschirm, bevor der erste satz anfaengt
+              : { schritt: 'gefunden', quellen: schritt.quellen.map((q) => ({ titel: q.titel, url: q.url })) }),
+          })
         } finally {
           zeiten.suche = Date.now() - suchbeginn
-          zeiten.suchlaeufe = gesucht.length
-          zeiten.treffer = web.length
+          zeiten.suchlaeufe = ergebnis?.gesucht.length ?? null
+          zeiten.runden = ergebnis?.runden ?? null
+          zeiten.geprueft = ergebnis?.geprueft ?? null
+          zeiten.treffer = ergebnis?.quellen.length ?? null
         }
-        if (ausfall) {
+        web = ergebnis.quellen
+        if (anbieter.stufe !== 'aus') recherchiert = ergebnis.gesucht
+        if (ergebnis.ausfall) {
+          deps.protokoll.error('eni: websuche nicht erreichbar, fahre ohne internet fort', ergebnis.fehler)
           webHinweis =
             'Die Websuche war vorübergehend nicht erreichbar. Sage das kurz. Behaupte keine Recherche oder verifizierten aktuellen Fakten, Preise oder Oeffnungszeiten. Erfinde keine Quellen. Stabiles allgemeines Wissen darfst du als solches erklaeren.'
         } else if (!web.length) {
-          webHinweis = `Du hast gerade im Web gesucht (${gesucht.map((f) => JSON.stringify(f)).join(' und ')}) und nichts Passendes gefunden. Sag das in einem Satz, ohne die Suchanfrage zu wiederholen. Erfinde keine Quellen. Gib, was du sicher weisst, und kennzeichne Unbelegtes. Schlag eine genauere Suche vor, etwa mit Buchtitel oder englischem Begriff.`
-        } else {
-          // Die Treffer stehen damit auf dem Bildschirm, bevor der erste Satz
-          // anfaengt: wer wartet, sieht woran gearbeitet wird, nicht nur dass.
-          melde?.({ schritt: 'gefunden', quellen: web.map((q) => ({ titel: q.titel, url: q.url })) })
+          webHinweis = `Du hast gerade im Web gesucht (${aufzaehlung(ergebnis.gesucht)}) und nichts Passendes gefunden. Sag das in einem Satz, ohne die Suchanfragen zu wiederholen. Erfinde keine Quellen. Gib, was du sicher weisst, und kennzeichne Unbelegtes. Schlag eine genauere Suche vor, etwa mit Buchtitel oder englischem Begriff.`
         }
         melde?.({ schritt: 'denkt' })
       }
-      urteil = (await rufeAntwort(k, web, webHinweis, onText, signal)).trim()
+      urteil = (await rufeAntwort(k, web, webHinweis, onText, signal, recherchiert)).trim()
     }
     if (urteil) {
       // Auch ohne Suche: der Verlauf stellt Markdown-Links anklickbar dar, und

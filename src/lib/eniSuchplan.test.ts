@@ -174,6 +174,8 @@ describe('ENIs automatische Suchentscheidung', () => {
     it('verwirft eine modellantwort, die wieder nur den befehl sucht', async () => {
       const plan = await planen('Such im Internet', entscheiden({ suche: true, frage: 'im Internet suchen' }), { verlauf })
       expect(plan.frage).toBeNull()
+      // lesbar, aber vom schutz verworfen: im protokoll nicht dasselbe wie kaputtes JSON
+      expect(plan.weg).toBe('verworfen')
       expect(plan.hinweis).toContain('ausdruecklich um eine Websuche gebeten')
     })
 

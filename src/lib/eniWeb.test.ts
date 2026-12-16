@@ -14,6 +14,9 @@ import {
   mitSemantischemBezug,
   ohneEmoji,
   suchauftrag,
+  kernstellen,
+  aufzaehlung,
+  MAX_WEB_AUSZUG,
   WEB_RUECKBLICK_BUDGET,
 } from '../../supabase/functions/_shared/eniWeb'
 
@@ -83,7 +86,7 @@ describe('Eni Websuche', () => {
     expect(http.mock.calls[1]![0]).toBe('https://classifier.dev')
     const body = JSON.parse(http.mock.calls[0]![1].body)
     expect(body).toEqual({ query: 'Wetter heute', search_depth: 'basic', max_results: 5 })
-    // include_raw_content waere ein zweiter Abruf je Seite und wird extra berechnet
+    // ohne recherche bleibt es beim kurzen auszug: der seitentext macht die suche langsamer
     expect(body).not.toHaveProperty('include_raw_content')
     expect(http.mock.calls[0]![1].headers.authorization).toBe('Bearer tvly-test')
   })
@@ -231,6 +234,81 @@ describe('Eni Websuche', () => {
     // naechste Nachricht wieder suchen kann
     expect(text).not.toContain('kannst gerade nicht noch einmal suchen')
     expect(text).toContain('biete eine gezieltere Suche an')
+  })
+})
+
+/*
+  Der Befund: ENI fand fuenf Treffer und sagte trotzdem, er habe nichts
+  gefunden. Die Auszuege der Suchmaschine sind ein paar Saetze; die gesuchte
+  Angabe stand weiter unten auf denselben Seiten.
+*/
+describe('Seiten lesen bei der Recherche', () => {
+  const MENUE = Array.from({ length: 40 }, (_, i) => `Menüpunkt ${i}`).join('\n')
+  const SEITE = [
+    MENUE,
+    'Cookies akzeptieren oder ablehnen.',
+    'Aajonus Vonderplanitz empfahl in seinem Buch, rohe Eier über den Tag verteilt zu essen.',
+    'Er nannte bis zu zwölf rohe Eier täglich, je nach Hunger und Verträglichkeit.',
+    'Weiter unten geht es um Gemüsesaft und Fleisch.',
+  ].join('\n\n')
+
+  it('nimmt die passenden stellen weiter unten, nicht den seitenanfang', () => {
+    const text = kernstellen(SEITE, 'Kurzer Auszug über rohe Eier.', 'Aajonus Vonderplanitz rohe Eier täglich')
+    expect(text.startsWith('Kurzer Auszug über rohe Eier.')).toBe(true)
+    expect(text).toContain('zwölf rohe Eier täglich')
+    expect(text).not.toContain('Menüpunkt 3')
+    expect(text).not.toContain('Cookies')
+  })
+
+  it('haelt die reihenfolge der seite und die laenge ein', () => {
+    const lang = Array.from({ length: 30 }, (_, i) => `Absatz ${i}: Kreatin Dosis drei bis fünf Gramm pro Tag laut Studie ${i}.`).join('\n\n')
+    const text = kernstellen(lang, '', 'Kreatin Dosis Studie', 500)
+    expect(text.length).toBeLessThanOrEqual(500)
+    const nummern = [...text.matchAll(/Absatz (\d+)/g)].map((t) => Number(t[1]))
+    expect(nummern.length).toBeGreaterThan(1)
+    expect(nummern).toEqual([...nummern].sort((a, b) => a - b))
+    expect(kernstellen(lang, '', 'Kreatin').length).toBeLessThanOrEqual(MAX_WEB_AUSZUG)
+  })
+
+  it('bleibt beim auszug, wenn auf der seite nichts zur frage passt', () => {
+    expect(kernstellen(MENUE, 'Der Auszug.', 'Quantenchromodynamik Gluonen')).toBe('Der Auszug.')
+  })
+
+  it('wiederholt den auszug nicht, wenn er schon auf der seite steht', () => {
+    const satz = 'Er nannte bis zu zwölf rohe Eier täglich, je nach Hunger und Verträglichkeit.'
+    const text = kernstellen(SEITE, satz, 'rohe Eier täglich')
+    expect(text.split(satz)).toHaveLength(2)
+  })
+
+  it('holt den seitentext nur auf wunsch und liest daraus die passenden stellen', async () => {
+    const treffer = { url: 'https://example.org/eier', title: 'Aajonus und rohe Eier', content: 'Ein Überblick.', raw_content: SEITE }
+    const http = suchlauf(() => Response.json({ results: [treffer] }))
+    const ergebnis = await sucheWeb('Aajonus rohe Eier täglich', NUR_TAVILY, undefined, http, { seiten: true })
+    const body = JSON.parse(http.mock.calls[0]![1].body)
+    expect(body).toEqual({ query: 'Aajonus rohe Eier täglich', search_depth: 'basic', max_results: 5, include_raw_content: true })
+    expect(ergebnis[0]!.text).toContain('Ein Überblick.')
+    expect(ergebnis[0]!.text).toContain('zwölf rohe Eier täglich')
+  })
+
+  it('nimmt ohne seitentext weiter den auszug', () => {
+    expect(tavilyQuellen([treffer], 'Quelle Inhalt')[0]!.text).toBe('Belegter Inhalt')
+  })
+
+  it('nennt im systemtext alle suchen und mehr als fuenf quellen', () => {
+    const quellen = Array.from({ length: 8 }, (_, i) => ({ titel: `Quelle ${i}`, url: `https://example.org/${i}`, text: `Stelle ${i} `.repeat(300) }))
+    const text = webLage(quellen, [], { fragen: ['creatine dose', 'Kreatin Dosis Studie', 'creatine loading phase'] })
+    expect(text).toContain('mit 3 Suchen: "creatine dose", "Kreatin Dosis Studie" und "creatine loading phase"')
+    expect(text).toContain('GEFUNDENE STELLEN')
+    expect(text).toContain('Stelle 7')
+    expect(text).not.toContain('Auszug hier nicht mehr mitgeschickt')
+    expect(text).toContain('Widersprueche')
+    expect(webLage(quellen.slice(0, 1), [], { fragen: ['eine'] })).toContain('mit einer Suche: "eine"')
+  })
+
+  it('zaehlt suchanfragen lesbar auf', () => {
+    expect(aufzaehlung(['a'])).toBe('"a"')
+    expect(aufzaehlung(['a', 'b'])).toBe('"a" und "b"')
+    expect(aufzaehlung(['a', 'b', 'c'])).toBe('"a", "b" und "c"')
   })
 })
 

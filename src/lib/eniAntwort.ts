@@ -52,9 +52,33 @@ export type Suchweg = 'tavily' | 'openrouter'
  * Wandert ein Schritt, wandert er an beiden Stellen.
  */
 export type Lage =
-  | { schritt: 'sucht' }
+  /** `fragen`: wonach ENI in dieser runde sucht. ältere server schicken keine. */
+  | { schritt: 'sucht'; fragen?: string[] }
   | { schritt: 'gefunden'; quellen: Array<{ titel: string; url: string }> }
   | { schritt: 'denkt' }
+
+/**
+ * Was die Oberfläche beim Warten zeigt: der letzte Schritt, die zuletzt
+ * gemeldeten Quellen und jede Suche dieser Antwort. Recherchiert ENI beim
+ * Nachdenken in mehreren Runden, kommen die Suchen nacheinander herein und
+ * bleiben alle stehen, wie bei Claude oder ChatGPT.
+ */
+export type Wartestand = {
+  schritt: Lage['schritt']
+  quellen: Array<{ titel: string; url: string }>
+  fragen: string[]
+}
+
+export function naechsterWartestand(vorher: Wartestand | null, lage: Lage): Wartestand {
+  const bisher = vorher?.fragen ?? []
+  return {
+    schritt: lage.schritt,
+    quellen: lage.schritt === 'gefunden' ? lage.quellen : (vorher?.quellen ?? []),
+    fragen: lage.schritt === 'sucht' && lage.fragen
+      ? [...bisher, ...lage.fragen.filter((frage) => !bisher.includes(frage))]
+      : bisher,
+  }
+}
 
 /** was die pruefung zurueckgibt: ob überhaupt, und wenn ja, wer zur wahl steht */
 export type Modellstand = {
@@ -235,13 +259,23 @@ export async function rufeEniFunktion(
  * kein Schritt da.
  */
 function lageAus(e: Record<string, unknown>): Lage | null {
-  if (e.schritt === 'sucht' || e.schritt === 'denkt') return { schritt: e.schritt }
+  if (e.schritt === 'denkt') return { schritt: 'denkt' }
+  if (e.schritt === 'sucht') {
+    const fragen = Array.isArray(e.fragen)
+      ? e.fragen
+          .filter((frage): frage is string => typeof frage === 'string' && frage.trim() !== '')
+          .slice(0, 6)
+          .map((frage) => frage.trim().slice(0, 160))
+      : []
+    return fragen.length ? { schritt: 'sucht', fragen } : { schritt: 'sucht' }
+  }
   if (e.schritt !== 'gefunden' || !Array.isArray(e.quellen)) return null
   return {
     schritt: 'gefunden',
     quellen: e.quellen
       .filter((q): q is { titel?: unknown; url: string } => typeof (q as { url?: unknown })?.url === 'string')
-      .slice(0, 10)
+      // eine recherche beim nachdenken bringt bis zu zwoelf quellen mit
+      .slice(0, 20)
       .map((q) => ({ titel: String(q.titel ?? q.url).slice(0, 180), url: q.url })),
   }
 }

@@ -1,4 +1,5 @@
 import { findeAnbieter, mitVordenken, schluesselVon } from './eniAnbieter.ts'
+import { seitentext } from './eniWeb.ts'
 import {
   baueAkte,
   DauerFehler,
@@ -101,15 +102,8 @@ export type RechercheAbhaengigkeiten = {
 
 // ---------------------------------------------------------------- netz
 
-/** markdown-reste und leerraum aus einem seitentext */
-export function seitentext(roh: string): string {
-  return roh
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-    .replace(/\[([^\]]*)\]\((?:[^()]|\([^)]*\))*\)/g, '$1')
-    .replace(/[ \t ]+/g, ' ')
-    .replace(/\n\s*\n\s*(\n\s*)+/g, '\n\n')
-    .trim()
-}
+// die bereinigung teilt sich die rollenrecherche mit ENIs websuche
+export { seitentext }
 
 /** eine adresse, die anklickbar bleiben darf: http(s), ohne zugangsdaten */
 function adresse(roh: unknown): string | null {

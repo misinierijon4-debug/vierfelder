@@ -1,4 +1,5 @@
 import { SUCHPLAN_ANWEISUNG } from '../../supabase/functions/_shared/eniSuchplan.ts'
+import { PRUEF_ANWEISUNG } from '../../supabase/functions/_shared/eniWebRecherche.ts'
 import { EniWebFehler, EniWebLeer } from '../../supabase/functions/_shared/eniWeb'
 import { describe, expect, it, vi } from 'vitest'
 import {
@@ -185,6 +186,8 @@ function deps(
     marin?: string
     modell?: (anfrage: ModellAnfrage) => Promise<string>
     suchAntwort?: string | ((anfrage: ModellAnfrage) => Promise<string>)
+    /** was der pruefer der recherche beim nachdenken antwortet */
+    pruefAntwort?: string | ((anfrage: ModellAnfrage) => Promise<string>)
     limit?: string
     /**
      * die echte lage: `authenticated` darf nicht in `eni_anhaenge` schreiben.
@@ -199,6 +202,7 @@ function deps(
   const tabellen = optionen.tabellen ?? grunddaten()
   const gesehen: ModellAnfrage[] = []
   const suchplaene: Array<{ anfrage: ModellAnfrage; anbieter: Gegenstelle }> = []
+  const pruefungen: Array<{ anfrage: ModellAnfrage; anbieter: Gegenstelle }> = []
   const gerufen: Array<{ anbieter: Gegenstelle; schluessel: string }> = []
   const abhaengigkeiten: EniAbhaengigkeiten = {
     umgebung: (name) =>
@@ -227,6 +231,10 @@ function deps(
         suchplaene.push({ anfrage, anbieter })
         return typeof optionen.suchAntwort === 'function' ? await optionen.suchAntwort(anfrage) : optionen.suchAntwort ?? '{"suche":false}'
       }
+      if (anfrage.system.startsWith(PRUEF_ANWEISUNG)) {
+        pruefungen.push({ anfrage, anbieter })
+        return typeof optionen.pruefAntwort === 'function' ? await optionen.pruefAntwort(anfrage) : optionen.pruefAntwort ?? '{"genug":true}'
+      }
       gesehen.push(anfrage)
       gerufen.push({ anbieter, schluessel })
       return optionen.modell ? await optionen.modell(anfrage) : 'das reicht nicht.'
@@ -234,7 +242,7 @@ function deps(
     protokoll: { error: vi.fn() },
     jetzt: () => JETZT,
   }
-  return { abhaengigkeiten, tabellen, gesehen, gerufen, suchplaene }
+  return { abhaengigkeiten, tabellen, gesehen, gerufen, suchplaene, pruefungen }
 }
 
 /** ein token in JWT-form, dessen nutzlast `sub` traegt. keine echte signatur */
@@ -1494,6 +1502,97 @@ describe('Internet im authentifizierten Chat', () => {
     // Bildschirm — und schon gar nicht, bevor ENI ihn gelesen hat.
     expect(gelesen).not.toContain('Geheimer Auszug')
   })
+  /*
+    Der Befund von erijon: ENI suchte einmal, fand fuenf Treffer mit je ein
+    paar Saetzen und sagte, er habe nichts gefunden. Beim Nachdenken soll er
+    recherchieren wie Claude oder ChatGPT: mehrere Suchen, die Seiten lesen,
+    nachfassen.
+  */
+  describe('recherche beim nachdenken', () => {
+    const KREATIN = 'Welche Kreatin-Dosis empfehlen aktuelle Studien?'
+    const plan = JSON.stringify({ suche: true, frage: 'creatine dose meta-analysis', ersatz: 'Kreatin Dosis Studie' })
+    const dreiTreffer = vi.fn(async (frage: string) =>
+      Array.from({ length: 3 }, (_, i) => ({ titel: `${frage} ${i + 1}`, url: `https://example.org/${encodeURIComponent(frage)}/${i + 1}`, text: `Beleg ${i + 1} zu ${frage}` })))
+    const lagenAus = async (response: Response) =>
+      (await new Response(response.body).text()).trim().split('\n').map((zeile) => JSON.parse(zeile)).filter((e) => e.typ === 'lage')
+
+    it('sucht mehrmals, liest die seiten und fasst gezielt nach', async () => {
+      const { abhaengigkeiten, tabellen, gesehen, pruefungen } = deps({
+        tavily: 'tvly-test',
+        suchAntwort: plan,
+        pruefAntwort: JSON.stringify({ genug: false, nuetzlich: [1], fragen: ['ISSN creatine position stand'] }),
+      })
+      abhaengigkeiten.webSuche = dreiTreffer
+      dreiTreffer.mockClear()
+      const info = vi.fn()
+      abhaengigkeiten.protokoll.info = info
+      const lagen = await lagenAus(await behandleEni(anfrage({ chatId: 'chat-1', text: KREATIN, denkstufe: 'an', stream: true }), abhaengigkeiten))
+
+      expect(dreiTreffer.mock.calls.map((c) => c[0])).toEqual(['creatine dose meta-analysis', 'Kreatin Dosis Studie', 'ISSN creatine position stand'])
+      expect(dreiTreffer.mock.calls.every((c) => (c as unknown[])[4] && ((c as unknown[])[4] as { seiten?: boolean }).seiten === true)).toBe(true)
+      // der pruefer denkt nicht vor und schreibt nur kurzes JSON
+      expect(pruefungen).toHaveLength(1)
+      expect(pruefungen[0]!.anbieter.denkt).toBe(false)
+      expect(pruefungen[0]!.anbieter.maxTokens).toBe(400)
+      expect(pruefungen[0]!.anfrage.system).toContain('Heute: 2026-09-10.')
+      expect(pruefungen[0]!.anfrage.nachrichten.at(-1)!.text).toContain(KREATIN)
+
+      const system = gesehen.at(-1)!.system
+      expect(system).toContain('mit 3 Suchen: "creatine dose meta-analysis", "Kreatin Dosis Studie" und "ISSN creatine position stand"')
+      expect(system).toContain('Beleg 1 zu ISSN creatine position stand')
+      expect(lagen.filter((e) => e.schritt === 'sucht').map((e) => e.fragen)).toEqual([
+        ['creatine dose meta-analysis', 'Kreatin Dosis Studie'],
+        ['ISSN creatine position stand'],
+      ])
+      expect(lagen.map((e) => e.schritt)).toEqual(['denkt', 'sucht', 'gefunden', 'sucht', 'gefunden', 'denkt'])
+      // neun treffer, acht gehen in die antwort und bleiben fuer spaeter gespeichert
+      expect(tabellen.eni_quellen).toHaveLength(8)
+      expect(tabellen.eni_quellen!.map((q) => q.nr)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+      expect(tabellen.eni_quellen![0]!.titel).toBe('creatine dose meta-analysis 1')
+      expect(tabellen.eni_quellen![1]!.titel).toBe('ISSN creatine position stand 1')
+      const zeile = info.mock.calls.map((c) => String(c[0])).find((t) => t.startsWith('eni: zeiten'))
+      expect(zeile).toContain('"suchlaeufe":3')
+      expect(zeile).toContain('"runden":2')
+      expect(zeile).toContain('"geprueft":1')
+      expect(zeile).not.toContain('Kreatin')
+    })
+
+    it('bleibt ohne denken bei der schnellen suche', async () => {
+      const { abhaengigkeiten, pruefungen, gesehen } = deps({ tavily: 'tvly-test', suchAntwort: plan })
+      abhaengigkeiten.webSuche = dreiTreffer
+      dreiTreffer.mockClear()
+      await behandleEni(anfrage({ chatId: 'chat-1', text: KREATIN }), abhaengigkeiten)
+      expect(dreiTreffer).toHaveBeenCalledTimes(1)
+      expect(dreiTreffer.mock.calls[0]).toHaveLength(3)
+      expect(pruefungen).toHaveLength(0)
+      expect(gesehen.at(-1)!.system).toContain('selbst im Web gesucht')
+    })
+
+    it('nennt alle suchen, wenn auch die recherche nichts findet', async () => {
+      const { abhaengigkeiten, gesehen } = deps({
+        tavily: 'tvly-test',
+        suchAntwort: plan,
+        pruefAntwort: JSON.stringify({ genug: false, nuetzlich: [], fragen: ['creatine loading phase grams'] }),
+      })
+      abhaengigkeiten.webSuche = vi.fn().mockRejectedValue(new EniWebLeer('leer'))
+      await behandleEni(anfrage({ chatId: 'chat-1', text: KREATIN, denkstufe: 'max' }), abhaengigkeiten)
+      expect(abhaengigkeiten.webSuche).toHaveBeenCalledTimes(3)
+      const system = gesehen.at(-1)!.system
+      expect(system).toContain('("creatine dose meta-analysis", "Kreatin Dosis Studie" und "creatine loading phase grams") und nichts Passendes gefunden')
+      expect(system).not.toContain('vorübergehend nicht erreichbar')
+    })
+
+    it('meldet einen ausfall wie bisher, wenn schon die erste runde nicht durchkommt', async () => {
+      const { abhaengigkeiten, gesehen, pruefungen } = deps({ tavily: 'tvly-test', suchAntwort: plan })
+      abhaengigkeiten.webSuche = vi.fn().mockRejectedValue(new EniWebFehler('Zeitlimit'))
+      await behandleEni(anfrage({ chatId: 'chat-1', text: KREATIN, denkstufe: 'an' }), abhaengigkeiten)
+      expect(abhaengigkeiten.webSuche).toHaveBeenCalledTimes(2)
+      expect(pruefungen).toHaveLength(0)
+      expect(gesehen.at(-1)!.system).toContain('vorübergehend nicht erreichbar')
+      expect(abhaengigkeiten.protokoll.error).toHaveBeenCalledWith('eni: websuche nicht erreichbar, fahre ohne internet fort', expect.any(EniWebFehler))
+    })
+  })
+
   it('meldet ohne internet nur die denkzeit', async () => {
     const { abhaengigkeiten } = deps()
     const response = await behandleEni(
@@ -1952,7 +2051,8 @@ describe('automatische Recherche im echten Handler', () => {
     expect(JSON.stringify(plan)).not.toContain('geheime Lieblingsfarbe')
     expect(JSON.stringify(plan)).not.toContain('81,4')
     expect(plan.nachrichten.every(z => !z.bilder)).toBe(true)
-    expect(abhaengigkeiten.webSuche).toHaveBeenCalledWith('Tolino Shine 3 aktueller Preis', expect.any(Function), expect.any(AbortSignal))
+    // mit denken recherchiert ENI und liest die seiten mit
+    expect(abhaengigkeiten.webSuche).toHaveBeenCalledWith('Tolino Shine 3 aktueller Preis', expect.any(Function), expect.any(AbortSignal), undefined, { seiten: true })
     expect(gesehen).toHaveLength(1)
     expect(gesehen[0]!.system).toContain('Aktueller Preis')
   })
