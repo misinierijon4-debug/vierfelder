@@ -145,8 +145,10 @@ function zerlege(quelle: string): Token[] {
     if (c === '}') { tokens.push({ art: 'zu' }); i += 1; continue }
     if (c === '^') { tokens.push({ art: 'hoch' }); i += 1; continue }
     if (c === '_') { tokens.push({ art: 'tief' }); i += 1; continue }
-    const zahl = /^\d+(?:[.,]\d+)?/.exec(quelle.slice(i))
-    if (zahl) { tokens.push({ art: 'zahl', wert: zahl[0] }); i += zahl[0].length; continue }
+    // `0{,}03` ist das deutsche dezimalkomma in LaTeX: ein zeichen, keine
+    // aufzaehlung. als `mo` bekaeme das komma luft dahinter („0, 03“)
+    const zahl = /^\d+(?:(?:[.,]|\{,\})\d+)?/.exec(quelle.slice(i))
+    if (zahl) { tokens.push({ art: 'zahl', wert: zahl[0].replace('{,}', ',') }); i += zahl[0].length; continue }
     if (/\p{L}/u.test(c)) { tokens.push({ art: 'buchstabe', wert: c }); i += 1; continue }
     if (c === '$') throw new Ungueltig('dollar in der formel')
     tokens.push({ art: 'zeichen', wert: c })

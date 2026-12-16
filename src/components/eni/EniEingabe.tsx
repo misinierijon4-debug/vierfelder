@@ -25,12 +25,13 @@ type Props = {
   onTextChange?: (text: string) => void
   onAbbrechen?: () => void
   /**
-   * Modellwahl und Optionen stehen direkt ueber dem Eingabefeld. Dadurch
-   * bleibt in der Werkzeugleiste Platz fuer weitere Aktionen. Als Slots
-   * uebergeben, damit die Eingabe nichts ueber Anbieter wissen muss.
+   * Rollen und Modell stehen in der Werkzeugleiste unter dem Text, links die
+   * Rollen, rechts vor dem Senden das Modell. Eine eigene Zeile ueber dem Feld
+   * kostete auf dem Telefon 46 Pixel Gespraech fuer eine Wahl, die man selten
+   * trifft. Als Slots uebergeben, damit die Eingabe nichts ueber Anbieter
+   * wissen muss; ihre Menues haengen an der Leiste (`relative`).
    */
   modellwahl?: React.ReactNode
-  optionen?: React.ReactNode
   rollenwahl?: React.ReactNode
 }
 
@@ -45,7 +46,6 @@ export function EniEingabe({
   onTextChange,
   onAbbrechen,
   modellwahl,
-  optionen,
   rollenwahl,
 }: Props) {
   const [text, setText] = useState('')
@@ -118,12 +118,6 @@ export function EniEingabe({
         legeVor()
       }}
     >
-      {(modellwahl || optionen) && (
-        <div className="eni-eingabe-optionen">
-          <div className="min-w-0">{modellwahl}</div>
-          {optionen}
-        </div>
-      )}
       <div className="eni-eingabe-feld rounded-[2px] border border-linie bg-flaeche transition-colors focus-within:border-kreide has-[textarea:focus-visible]:[outline:2px_solid_var(--fokus)] has-[textarea:focus-visible]:[outline-offset:3px]">
         <EniAnhangStreifen
           anhaenge={anhaenge}
@@ -162,7 +156,7 @@ export function EniEingabe({
           className="eni-eingabe-text block min-h-11 w-full resize-none border-0 bg-transparent px-3 pt-3 text-[16px] leading-6 text-kreide placeholder:text-kreide-52 focus:outline-none transition-[height] duration-150 ease-out"
         />
 
-        <div className="eni-eingabe-werkzeuge flex items-center gap-1 px-1.5 pb-1">
+        <div className="eni-eingabe-werkzeuge @container relative flex items-center gap-1 px-1.5 pb-1">
           {anhaengenMoeglich && (
             <>
               <input
@@ -216,7 +210,13 @@ export function EniEingabe({
             </button>
           )}
 
-          <div className="min-w-0 flex-1">{rollenwahl}</div>
+          {/*
+            beide schrumpfen nach ihrer breite, aber nie unter einen daumen;
+            dazwischen bleibt frei, was frei ist
+          */}
+          <div className="min-w-11">{rollenwahl}</div>
+          <div className="min-w-0 flex-1" />
+          {modellwahl && <div className="min-w-11">{modellwahl}</div>}
 
           {/* dieselbe feste flaeche fuer senden und stoppen: auch auf dem
               schmalsten iphone braucht der laufende zustand keinen extra platz. */}

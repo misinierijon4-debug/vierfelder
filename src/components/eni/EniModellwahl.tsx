@@ -6,6 +6,18 @@ import { EniMenue } from './EniMenue'
 import { ankerVon, huelleBewegung, zeileBewegung } from './menueBewegung'
 import type { AnbieterInfo, Denkstufe } from '../../lib/eniAntwort'
 
+/**
+ * Der Name, wie er auf dem Knopf in der Werkzeugleiste steht, wenn kein Platz
+ * fuer den ganzen ist: das letzte Wort mit einem Buchstaben. „deepseek 4.1
+ * flash“ wird „flash“, „deepseek 4.1 unzensiert“ wird „unzensiert“ — genau
+ * das Wort, in dem sich die Modelle unterscheiden. Im Menue steht immer der
+ * ganze Name.
+ */
+export function kurzName(name: string): string {
+  const woerter = name.trim().split(/\s+/)
+  return [...woerter].reverse().find((wort) => /\p{L}/u.test(wort)) ?? name.trim()
+}
+
 /** was auf den rasten steht. `an` heisst dort „normal“: an ist max ja auch. */
 const RASTE: Record<Denkstufe, string> = { aus: 'aus', an: 'normal', max: 'max' }
 
@@ -30,8 +42,16 @@ type Props = {
  * gehört es dorthin, wo man ihn zum Reden bringt, und nicht in den Kopf, wo
  * sein Name steht. Oben steht, mit wem du redest; unten, womit er antwortet.
  *
- * Die Zeile sitzt ueber dem Eingabefeld. In der Werkzeugleiste bleiben damit
- * Anhaenge, Diktat, Rollen und die feste Flaeche fuer Senden oder Stoppen.
+ * Der Knopf sitzt in der Werkzeugleiste unter dem Text, rechts vor Senden,
+ * wie in den Apps, die man kennt. Vorher hatte er eine eigene Zeile ueber dem
+ * Feld, und die kostete auf dem Telefon mehr Gespraech, als die Wahl wert ist.
+ * Drauf steht das Wort, in dem sich die Modelle unterscheiden („flash“), und
+ * die Stellung: „· max“ auf dem Telefon, „· denkt max“ ab 30rem Leiste
+ * (Container-Query), unter 19rem nur noch „max“ oder „denkt“. Ohne Denken
+ * bleibt dort der kurze Name, damit der Knopf nicht leer ist. Der ganze Name
+ * steht im Menue und in der Beschriftung fuer den Screenreader. Das Menue
+ * haengt an der Leiste, nicht am Knopf: so geht es an ihrer rechten Kante
+ * auf und bleibt auch bei 320 Pixeln im Bild.
  *
  * **Das Vordenken ist ein Regler, keine zweite Zeile.** Eine Zeit lang
  * stand `ling 3.0 flash (denkt)` als eigener Eintrag daneben, und bei einem
@@ -76,7 +96,7 @@ export function EniModellwahl({
   useMenueDaneben(offen, huelleRef, onSchliessen)
 
   const reduziert = useReducedMotion() ?? false
-  const huelle = huelleBewegung('unten-links', reduziert)
+  const huelle = huelleBewegung('unten-rechts', reduziert)
   const zeile = zeileBewegung(reduziert)
 
   if (anbieter.length === 0) return null
@@ -110,7 +130,7 @@ export function EniModellwahl({
     stufe === 'max' ? aktiv.maxHinweis : stufe === 'an' ? aktiv.denkHinweis : ''
 
   return (
-    <div ref={huelleRef} className="relative">
+    <div ref={huelleRef} className="min-w-0">
       <button
         type="button"
         onClick={onUmschalten}
@@ -118,10 +138,9 @@ export function EniModellwahl({
         aria-haspopup="menu"
         aria-expanded={offen}
         aria-label={`modell wählen, gerade ${aktiv.name}${aktiv.warnung ? `, ${aktiv.warnung}` : ''}${stufe === 'max' ? ', denkt maximal vor' : stufe === 'an' ? ', denkt vor' : ''}`}
-        className="eni-modellwahl flex min-w-0 max-w-full items-center gap-1 py-1 text-[11px] transition-opacity disabled:opacity-40"
-        style={{ color: 'var(--kreide)' }}
+        className="eni-modellwahl flex min-w-11 max-w-full items-center justify-center gap-1 transition-opacity disabled:opacity-40"
       >
-        <span className="truncate">{aktiv.name}</span>
+        <span className={`truncate ${stufe !== 'aus' ? '@max-[19rem]:hidden' : ''}`}>{kurzName(aktiv.name)}</span>
         {/*
           Dass gerade vorgedacht wird, gehört an dieselbe Zeile: sie ist die
           einzige Stelle, an der ohne Tippen steht, was mit deinem Satz
@@ -129,7 +148,11 @@ export function EniModellwahl({
           genau die Sorte Geheimnis, die diese App sonst nicht hat.
         */}
         {stufe !== 'aus' && (
-          <span className="shrink-0 whitespace-nowrap">{stufe === 'max' ? '· denkt max' : '· denkt'}</span>
+          <span className="shrink-0 whitespace-nowrap">
+            <span className="@max-[19rem]:hidden">· </span>
+            {stufe === 'max' && <span className="hidden @min-[30rem]:inline">denkt </span>}
+            {stufe === 'max' ? 'max' : 'denkt'}
+          </span>
         )}
         <IconCaretDown
           size={10}
@@ -152,8 +175,8 @@ export function EniModellwahl({
             initial="zu"
             animate="auf"
             exit="weg"
-            style={{ transformOrigin: ankerVon('unten-links') }}
-            className="eni-menue eni-modellmenue absolute bottom-full left-0 z-20 mb-1.5 w-[256px] max-w-[calc(100vw-2rem)] border border-linie-hell bg-flaeche py-1"
+            style={{ transformOrigin: ankerVon('unten-rechts') }}
+            className="eni-menue eni-modellmenue absolute bottom-full right-0 z-20 mb-2 w-[256px] max-w-[calc(100vw-2rem)] border border-linie-hell bg-flaeche py-1"
           >
             {zeigeModelle &&
               anbieter.map((eintrag) => {

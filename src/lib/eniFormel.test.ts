@@ -52,6 +52,11 @@ describe('LaTeX nach MathML', () => {
 
   it('schreibt minus als echtes minuszeichen und kommazahlen als eine zahl', () => {
     expect(kurz(formelZuMathml('-1,5'))).toBe('math(mrow(mo(−),mn(1,5)))')
+    // so schreibt man das komma in deutschem LaTeX; vorher stand „0, 03“ da
+    expect(kurz(formelZuMathml('0{,}97^4'))).toBe('math(msup(mn(0,97),mn(4)))')
+    expect(kurz(formelZuMathml('85{,}87\\,\\%'))).toBe('math(mrow(mn(85,87),mspace(),mo(%)))')
+    // ein komma ohne ziffer dahinter bleibt eine gruppe mit komma
+    expect(kurz(formelZuMathml('a{,}b'))).toBe('math(mrow(mi(a),mo(,),mi(b)))')
   })
 
   it('setzt binomialkoeffizienten als bruch ohne strich in klammern', () => {

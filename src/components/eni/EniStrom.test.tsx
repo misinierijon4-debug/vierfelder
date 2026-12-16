@@ -686,6 +686,18 @@ describe('schulaufgaben als karten', () => {
     expect(merke).toHaveTextContent('merkeEine Ableitung zeigt jeden Schritt.')
   })
 
+  it('stellt ein kurzes ergebnis neben sein etikett, ein langes darunter', () => {
+    const antwort = zeichneAntwort(
+      ':::aufgabe 1 Kurz\nRechnung.\n:::ergebnis\netwa $0{,}85\\ \\%$\n:::\n:::\n\n' +
+        ':::aufgabe 2 Lang\nRechnung.\n:::ergebnis falsch\n' +
+        'Nein, denn nach dem ab-Block bleibt ein einzelnes a übrig, das keine Regel erzeugt.\n:::\n:::'
+    )
+    const [kurz, lang] = antwort.querySelectorAll('[data-sorte="ergebnis"]')
+    expect(kurz).toHaveAttribute('data-kurz')
+    expect(kurz!.querySelector('math')).not.toBeNull()
+    expect(lang).not.toHaveAttribute('data-kurz')
+  })
+
   it('stellt ueber die karten eine leiste, die zur aufgabe springt', async () => {
     const nutzer = userEvent.setup()
     const springe = vi.fn()

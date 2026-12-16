@@ -129,7 +129,7 @@ export function EniStrom({
   let letzterTag = ''
 
   return (
-    <ol aria-label="dialog mit ENI" aria-live="polite" className="pb-6 pt-2">
+    <ol aria-label="dialog mit ENI" aria-live="polite" className="pb-2 pt-2">
       {zeilen.map((zeile) => {
         const tag = toKey(new Date(zeile.erstellt))
         const neuerTag = tag !== letzterTag
@@ -319,6 +319,12 @@ type Block =
  * hervorsticht, und ist ausgerechnet der inhaltsreichste Teil der Antwort.
  */
 const KERNSATZ_MAX = 180
+
+/**
+ * Bis zu so vielen Zeichen Quelltext steht ein Ergebnis neben seinem Etikett:
+ * „$x = 4$“ und „etwa $0{,}85\ \%$“ passen, ein Satz mit Begründung nicht.
+ */
+const ERGEBNIS_KURZ = 48
 
 function istKernsatz(text: string): boolean {
   return text.trim().length < KERNSATZ_MAX
@@ -634,8 +640,10 @@ function StrukturierterText({
     }
 
     if (block.art === 'ergebnis') {
+      const [einzig] = block.kinder
+      const kurz = block.kinder.length === 1 && einzig?.art === 'absatz' && einzig.text.length <= ERGEBNIS_KURZ
       return (
-        <ErgebnisMarke key={idx} urteil={block.urteil}>
+        <ErgebnisMarke key={idx} urteil={block.urteil} kurz={kurz}>
           {block.kinder.map((kind, k) => zeichne(kind, k, false))}
         </ErgebnisMarke>
       )
