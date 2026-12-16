@@ -775,6 +775,35 @@ Zurückrollen: `eni` mit `c413a42` (Version 68).
   der Schnitt lief echt gegen Marin (25 s denken, Antwort aus Notizen nach 5 s).
 - Zurück: dieselbe Einzeile mit `ab10436` (nur Bild-Fix) oder `6abab2b` (v69).
 
+## Neue Migration `eni_quellen_mehr` und Edge Function `eni` Version 72: Recherche beim Nachdenken (16.12.2026)
+
+Steht der Denkregler auf normal oder max, recherchiert ENI jetzt in Runden
+(#126, `337154d`). Er sucht mehrere Formulierungen gleichzeitig und liest die
+passenden Stellen der Seiten. Ein kurzer Prüfer-Aufruf entscheidet dann, ob
+das reicht oder was gezielt nachgesucht wird. Bis zu 12 Quellen hängen an
+einer Antwort, deshalb die Migration vorweg.
+
+| Datei | produktive Version |
+|---|---|
+| `20261216160000_eni_quellen_mehr.sql` | `20261216161912_eni_quellen_mehr` |
+
+- Vorher gelesen: `eni_quellen_nr_check` = `nr between 1 and 5`, 130 Zeilen,
+  höchste `nr` 5. Nachher `nr between 1 and 20`, weiter 130 Zeilen, RLS an.
+  Keine Zeile geändert.
+- `eni` **Version 72**, eine Zeile aus **`337154d`** (`verify_jwt: true`).
+  Danach per `net.http_post`: mit dem publizierbaren Schlüssel
+  `{pruefen: true}` → 200 (`bereit: true`, drei Anbieter), ohne Anmeldung →
+  401.
+- Der Pages-Lauf `49844251168` auf `337154d` scheiterte am Gesamtbudget
+  (340043 > 339968 Byte gzip): #125 und #126 waren einzeln unter der Grenze,
+  zusammen 75 Byte darüber. Die App blieb so lange auf `2e6a978`. Das stört
+  nicht, weil der alte Client das neue Feld `fragen` übergeht. Behoben mit
+  1 KiB Spielraum und einem Messplatzhalter in der Länge des echten
+  Schlüssels in CI und `CLAUDE.md`.
+
+Zurückrollen: `eni` mit `86543da` (Version 71). Die Migration darf bleiben,
+die alte Function schreibt höchstens 5 Quellen.
+
 ## Aktuelle Sperre
 
 `supabase/schema.sql` ist ein historischer Grundstands-Snapshot. Die Dateien

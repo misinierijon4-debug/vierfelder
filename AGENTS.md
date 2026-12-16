@@ -41,17 +41,26 @@ Bei Änderungen unter `supabase/functions/` zusätzlich `npm run check:edge`.
 **JS-Budget immer mit dem Pages-Build messen**, nicht mit `build:web`: ohne
 Supabase-Variablen fehlt der Supabase-Chunk (~72 KiB gzip), `check:dist` ist
 dann grün, während der Pages-Deploy auf `main` am Gesamtbudget scheitert und die
-App still auf der alten Fassung bleibt. Die CI auf dem Branch fängt das nicht:
+App still auf der alten Fassung bleibt. Die CI auf dem Branch baut ebenso,
+sieht aber nur den eigenen Stand: was parallel auf `main` landet, rechnet sie
+nicht mit. Wird es knapp, vor dem Merge auf dem aktuellen `main` messen:
 
 ```bash
 VITE_BASE=/vierfelder/ VITE_SUPABASE_URL=https://ogxwazageufvalkocywh.supabase.co \
-VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_x CHECK_NO_SERVER=1 npm run build:pages
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_Q7mZp2Lx9TfR4vWc8NbK3hYs6JdG1eU \
+CHECK_NO_SERVER=1 npm run build:pages
 ```
+
+Der Platzhalter ist so lang und so zufällig wie der echte Schlüssel und misst
+auf wenige Byte genau (340038 statt 340042 mit dem echten). Der kurze `sb_publishable_x` maß rund 120 Byte zu
+wenig (der Schlüssel steht in mehreren Chunks); so liefen #125 und #126 einzeln
+grün durch die CI und zusammen 75 Byte über das Budget.
 
 Nach dem Push auf `main` den Lauf `pages` in GitHub Actions prüfen (Ergebnis
 des Laufs selbst, keine Zusammenfassung der Webseite).
 Die CI (`.github/workflows/ci.yml`) fährt genau diese Reihenfolge:
-`check:agentendoku → typecheck → test → check:edge → build:web → check:dist`.
+`check:agentendoku → typecheck → test → check:edge → build:pages` (baut und
+ruft `check:dist`).
 Es gibt **keinen Linter** und **kein Formatierwerkzeug** — Stil der Nachbardatei
 übernehmen.
 

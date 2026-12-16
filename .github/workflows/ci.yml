@@ -32,5 +32,7 @@ jobs:
           VITE_BASE: /vierfelder/
           VITE_SUPABASE_URL: https://ogxwazageufvalkocywh.supabase.co
           # Öffentliches Platzhalterformat; für den statischen Budgetbau keine Anmeldung.
-          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_x
+          # So lang und so zufällig wie der echte Schlüssel: der steht in mehreren
+          # Chunks, `sb_publishable_x` maß rund 120 Byte gzip zu wenig.
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Q7mZp2Lx9TfR4vWc8NbK3hYs6JdG1eU
           CHECK_NO_SERVER: '1'

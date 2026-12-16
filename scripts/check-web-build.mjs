@@ -334,7 +334,16 @@ const INITIAL_GZIP_BUDGET = 243 * 1024
 // (855865 Byte), gzip 246705 auf 246703 (nur Chunk-Namen).
 // Dafuer 3 KiB kontrollierter Spielraum; beide Grenzen bleiben harte
 // Buildfehler.
-const GESAMT_GZIP_BUDGET = 332 * 1024
+// ENI recherchiert beim Nachdenken: der Wartebereich zeigt jede Suchanfrage
+// und bis zu sechs Quellen (`naechsterWartestand` in `eniAntwort.ts`,
+// `EniApp.tsx`); Runden, Pruefer und Seitentext laufen auf dem Server. Gesamt
+// vorher 339836 (2e6a978), nachher 340038 Byte gzip, gemessen mit einem
+// Platzhalter in der Laenge des echten Schluessels; initial unveraendert.
+// Zusammen mit #125 lief der Pages-Bau damit 75 Byte ueber die Grenze, waehrend
+// die CI mit dem kurzen `sb_publishable_x` rund 120 Byte zu wenig mass und gruen
+// blieb. Dafuer 1 KiB kontrollierter Spielraum; beide Grenzen bleiben harte
+// Buildfehler.
+const GESAMT_GZIP_BUDGET = 333 * 1024
 if (initialGzip > INITIAL_GZIP_BUDGET) {
   throw new Error(
     `Initiales JavaScript-Budget ueberschritten: ${initialGzip} > ${INITIAL_GZIP_BUDGET} Byte gzip`
