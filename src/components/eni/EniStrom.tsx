@@ -62,7 +62,10 @@ type Props = {
   bildAdressen?: Map<string, string>
   spricht?: string | null
   onVorlesen?: (zeile: EniZeile) => void
-  onBearbeiten?: (zeile: EniZeile, text: string) => void
+  /** holt die eigene nachricht ins eingabefeld; bearbeitet wird dort */
+  onBearbeiten?: (zeile: EniZeile) => void
+  /** die nachricht, die gerade im eingabefeld steht */
+  bearbeitetId?: string | null
   onAuftakt: (text: string) => void
   duellStand?: DuellKontext | null
   /** steht etwas im eingabefeld? dann treten die auftakte ab */
@@ -88,6 +91,7 @@ export function EniStrom({
   spricht,
   onVorlesen,
   onBearbeiten,
+  bearbeitetId = null,
   onAuftakt,
   duellStand,
   feldBelegt = false,
@@ -127,15 +131,22 @@ export function EniStrom({
   }
 
   let letzterTag = ''
+  /*
+    Was nach der bearbeiteten nachricht steht, faellt beim absenden weg. Es
+    bleibt lesbar, tritt aber zurueck, damit vor dem haken zu sehen ist, was
+    ersetzt wird.
+  */
+  const bearbeitetAb = bearbeitetId ? zeilen.findIndex((zeile) => zeile.id === bearbeitetId) : -1
 
   return (
     <ol aria-label="dialog mit ENI" aria-live="polite" className="pb-2 pt-2">
-      {zeilen.map((zeile) => {
+      {zeilen.map((zeile, stelle) => {
         const tag = toKey(new Date(zeile.erstellt))
         const neuerTag = tag !== letzterTag
         letzterTag = tag
+        const faelltWeg = bearbeitetAb >= 0 && stelle > bearbeitetAb
         return (
-          <li key={zeile.id}>
+          <li key={zeile.id} data-faellt-weg={faelltWeg ? '' : undefined}>
             {neuerTag && <Tagestrenner iso={zeile.erstellt} />}
             {zeile.rolle === 'eni' ? (
               <EniWort
@@ -162,7 +173,8 @@ export function EniStrom({
                 onNotiz={onMerken && (() => setNotizFuer((offen) => (offen === zeile.id ? null : zeile.id)))}
                 kopiert={kopiert === zeile.id}
                 onKopieren={zeile.text !== '' ? () => { void kopiere(zeile) } : undefined}
-                onBearbeiten={onBearbeiten ? (text) => onBearbeiten(zeile, text) : undefined}
+                onBearbeiten={onBearbeiten ? () => onBearbeiten(zeile) : undefined}
+                inBearbeitung={zeile.id === bearbeitetId}
                 aktionenGesperrt={aktionenGesperrt}
               />
             )}
@@ -1003,6 +1015,7 @@ function MenschWort({
   kopiert,
   onKopieren,
   onBearbeiten,
+  inBearbeitung = false,
   aktionenGesperrt = false,
 }: {
   text: string
@@ -1014,22 +1027,17 @@ function MenschWort({
   onNotiz?: () => void
   kopiert?: boolean
   onKopieren?: () => void
-  onBearbeiten?: (text: string) => void
+  onBearbeiten?: () => void
+  /** steht gerade unten im eingabefeld */
+  inBearbeitung?: boolean
   aktionenGesperrt?: boolean
 }) {
   const farbe = userDef(me).farbe
-  const [bearbeitung, setBearbeitung] = useState<string | null>(null)
-
-  const sendeBearbeitung = () => {
-    const sauber = bearbeitung?.trim() ?? ''
-    if (!onBearbeiten || sauber === '' || sauber === text || aktionenGesperrt) return
-    setBearbeitung(null)
-    onBearbeiten(sauber)
-  }
 
   return (
     <div className="pt-5">
       <div
+        data-in-bearbeitung={inBearbeitung ? '' : undefined}
         className="rounded-[2px] border-l-2 bg-flaeche/30 pl-3.5 pr-3 py-2 transition-colors"
         style={{ borderColor: farbe }}
       >
@@ -1043,45 +1051,10 @@ function MenschWort({
           <span className="tnum text-[11px] text-kreide-52">
             {UHRZEIT.format(new Date(zeit))}
           </span>
+          {inBearbeitung && <b style={{ color: farbe }}>wird bearbeitet</b>}
           {onNotiz && <NotizKnopf offen={notizOffen === true} onKlick={onNotiz} />}
         </p>
-        {bearbeitung !== null ? (
-          <form
-            className="mt-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              sendeBearbeitung()
-            }}
-          >
-            <label htmlFor={`eni-bearbeiten-${zeit}`} className="sr-only">
-              eigene nachricht bearbeiten
-            </label>
-            <textarea
-              id={`eni-bearbeiten-${zeit}`}
-              autoFocus
-              rows={Math.min(6, Math.max(2, bearbeitung.split('\n').length))}
-              value={bearbeitung}
-              onChange={(event) => setBearbeitung(event.target.value)}
-              className="block min-h-20 w-full resize-y rounded-[2px] border border-linie bg-grund/60 px-3 py-2.5 text-[16px] leading-relaxed text-kreide focus:border-kreide focus:outline-none"
-            />
-            <div className="mt-1.5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setBearbeitung(null)}
-                className="min-h-11 px-3 text-xs font-semibold text-kreide-60 hover:text-kreide"
-              >
-                Abbrechen
-              </button>
-              <button
-                type="submit"
-                disabled={bearbeitung.trim() === '' || bearbeitung.trim() === text || aktionenGesperrt}
-                className="min-h-11 rounded-[2px] bg-kreide px-3 text-xs font-bold text-grund disabled:opacity-40"
-              >
-                Neu absenden
-              </button>
-            </div>
-          </form>
-        ) : text !== '' && (
+        {text !== '' && (
           <p className="mt-1.5 whitespace-pre-wrap text-pretty text-[15px] leading-relaxed text-kreide">
             {text}
           </p>
@@ -1090,12 +1063,13 @@ function MenschWort({
           <Anhaenge anhaenge={anhaenge} adressen={bildAdressen} />
         )}
       </div>
-      {bearbeitung === null && (onKopieren || onBearbeiten) && (
+      {/* die leiste bleibt stehen, damit der verlauf beim bearbeiten nicht springt */}
+      {(onKopieren || onBearbeiten) && (
         <NachrichtenAktionen
           kopiert={kopiert === true}
           onKopieren={onKopieren}
-          onBearbeiten={onBearbeiten ? () => setBearbeitung(text) : undefined}
-          gesperrt={aktionenGesperrt}
+          onBearbeiten={onBearbeiten}
+          gesperrt={aktionenGesperrt || inBearbeitung}
         />
       )}
     </div>

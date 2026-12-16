@@ -797,9 +797,11 @@ einer Antwort, deshalb die Migration vorweg.
 - Der Pages-Lauf `49844251168` auf `337154d` scheiterte am Gesamtbudget
   (340043 > 339968 Byte gzip): #125 und #126 waren einzeln unter der Grenze,
   zusammen 75 Byte darüber. Die App blieb so lange auf `2e6a978`. Das stört
-  nicht, weil der alte Client das neue Feld `fragen` übergeht. Behoben mit
-  1 KiB Spielraum und einem Messplatzhalter in der Länge des echten
-  Schlüssels in CI und `CLAUDE.md`.
+  nicht, weil der alte Client das neue Feld `fragen` übergeht. Die
+  Erhöhung auf 333 KiB aus #127 (`29bfe54`) machte den Lauf `49845999238`
+  wieder grün. Die CI misst seitdem mit einem Platzhalter in Länge und
+  Zufall des echten Schlüssels; `sb_publishable_x` maß rund 120 Byte zu
+  wenig.
 
 Zurückrollen: `eni` mit `86543da` (Version 71). Die Migration darf bleiben,
 die alte Function schreibt höchstens 5 Quellen.

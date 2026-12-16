@@ -210,11 +210,20 @@ describe('ENI als eigene oberflaeche', () => {
     fireEvent.click(within(screen.getByRole('dialog', { name: 'verlauf' })).getByText('alter plan'))
     await act(async () => { await vi.advanceTimersByTimeAsync(10) })
 
+    // ein halber gedanke steht schon im feld; er geht nur zur seite
+    fireEvent.change(screen.getByLabelText('was du ENI vorlegst'), { target: { value: 'halber gedanke' } })
     fireEvent.click(screen.getAllByRole('button', { name: 'eigene nachricht bearbeiten' })[0]!)
+    // es gibt nur ein feld, und darin steht die alte nachricht
+    expect(screen.getAllByRole('textbox')).toHaveLength(1)
     const bearbeiten = screen.getByRole('textbox', { name: 'eigene nachricht bearbeiten' })
+    expect(bearbeiten).toHaveValue('ich trainiere heute')
+    expect(screen.getByText('die 3 nachrichten danach werden ersetzt.')).toBeInTheDocument()
     fireEvent.change(bearbeiten, { target: { value: 'ich trainiere morgen' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Neu absenden' }))
+    fireEvent.click(screen.getByRole('button', { name: 'neu absenden' }))
     await act(async () => { await vi.advanceTimersByTimeAsync(20) })
+
+    expect(screen.getByLabelText('was du ENI vorlegst')).toHaveValue('halber gedanke')
+    expect(screen.queryByText('nachricht bearbeiten')).not.toBeInTheDocument()
 
     expect(screen.getByLabelText('dialog mit ENI')).toHaveTextContent('ich trainiere morgen')
     expect(screen.getByLabelText('dialog mit ENI')).not.toHaveTextContent('danach esse ich nichts')
@@ -222,6 +231,60 @@ describe('ENI als eigene oberflaeche', () => {
     expect(gespeichert).toHaveLength(2)
     expect(gespeichert[0]?.text).toBe('ich trainiere morgen')
     expect(gespeichert[1]?.rolle).toBe('eni')
+  })
+
+  it('bricht das bearbeiten ab, ohne den verlauf oder den entwurf anzufassen', async () => {
+    vi.useFakeTimers()
+    const speicher = lokalerEniSpeicher('erijon')
+    const chat = await speicher.neuerChat('alter plan')
+    await speicher.schreibe(chat.id, 'mensch', 'ich trainiere heute')
+    await speicher.schreibe(chat.id, 'eni', 'dann zieh es durch.')
+
+    zeigeEni(speicher)
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+    oeffneVerlauf()
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'verlauf' })).getByText('alter plan'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+
+    fireEvent.change(screen.getByLabelText('was du ENI vorlegst'), { target: { value: 'halber gedanke' } })
+    fireEvent.click(screen.getByRole('button', { name: 'eigene nachricht bearbeiten' }))
+    expect(screen.getByText('wird bearbeitet')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('textbox', { name: 'eigene nachricht bearbeiten' }), {
+      target: { value: 'doch nicht' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'bearbeiten abbrechen' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+
+    expect(screen.getByLabelText('was du ENI vorlegst')).toHaveValue('halber gedanke')
+    expect(screen.queryByText('wird bearbeitet')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('dialog mit ENI')).toHaveTextContent('dann zieh es durch.')
+    expect(await speicher.nachrichten(chat.id)).toHaveLength(2)
+  })
+
+  it('laesst den neuen text im feld, wenn der speicher ihn nicht nimmt', async () => {
+    vi.useFakeTimers()
+    const speicher = lokalerEniSpeicher('erijon')
+    const chat = await speicher.neuerChat('alter plan')
+    await speicher.schreibe(chat.id, 'mensch', 'ich trainiere heute')
+    await speicher.schreibe(chat.id, 'eni', 'dann zieh es durch.')
+    speicher.bearbeite = async () => { throw new Error('netz weg') }
+
+    zeigeEni(speicher)
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+    oeffneVerlauf()
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'verlauf' })).getByText('alter plan'))
+    await act(async () => { await vi.advanceTimersByTimeAsync(10) })
+
+    fireEvent.click(screen.getByRole('button', { name: 'eigene nachricht bearbeiten' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'eigene nachricht bearbeiten' }), {
+      target: { value: 'ich trainiere morgen' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'neu absenden' }))
+    await act(async () => { await vi.advanceTimersByTimeAsync(20) })
+
+    expect(screen.getByRole('alert')).toHaveTextContent('die nachricht konnte nicht bearbeitet werden.')
+    expect(screen.getByRole('textbox', { name: 'eigene nachricht bearbeiten' })).toHaveValue('ich trainiere morgen')
+    expect(screen.getByLabelText('dialog mit ENI')).toHaveTextContent('dann zieh es durch.')
   })
 
   it('loescht einen chat erst nach ausdruecklicher nachfrage', async () => {

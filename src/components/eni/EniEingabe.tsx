@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
-import { IconArrowUp, IconMicrophone, IconPaperclip, IconStop } from './EniSymbole'
+import { IconArrowUp, IconCheck, IconMicrophone, IconPaperclip, IconStop, IconX } from './EniSymbole'
 import { STEMPEL, TAKT } from '../../lib/motion'
 import { useNeustartBlocker } from '../../lib/pwaBlocker'
 import { fuegeAn, useDiktat } from '../../lib/eniDiktat'
@@ -13,6 +13,32 @@ const MAX_ZEILEN = 5
 
 const ANNEHMBAR =
   'application/pdf,.pdf,image/*,text/*,.md,.markdown,.csv,.tsv,.json,.yml,.yaml,.xml,.log,.ts,.tsx,.js,.jsx,.css,.html,.sql,.py,.sh,.toml,.ini'
+
+/**
+ * Eine eigene Nachricht wird hier unten bearbeitet, nicht im Verlauf.
+ *
+ * Vorher klappte die alte Nachricht zu einem zweiten Textfeld auf, mitten im
+ * Verlauf. Auf dem Telefon stand es dann unter dem Kopf halb verdeckt, die
+ * Tastatur kam, und darunter wartete das leere Hauptfeld: zwei Felder, zwei
+ * Senden, und iOS bot Pfeile zum Springen zwischen ihnen an. Jetzt nimmt das
+ * eine Feld den Text, direkt über der Tastatur, und sagt in einer Kopfzeile,
+ * was der Haken auslöst.
+ */
+export type EniBearbeitung = {
+  /** der gespeicherte text; unverändert abschicken geht nicht */
+  original: string
+  /** wie viele zeilen danach wegfallen und neu geschrieben werden */
+  folgen: number
+  /** die farbe der eigenen nachrichten, als strich wie an der nachricht */
+  farbe: string
+  onAbbrechen: () => void
+}
+
+/** was der haken auslöst, in einem satz */
+export function folgenText(folgen: number): string {
+  if (folgen <= 0) return 'ENI antwortet darauf neu.'
+  return `${folgen < 2 ? 'ENIs antwort darauf wird' : `die ${folgen} nachrichten danach werden`} ersetzt.`
+}
 
 type Props = {
   gesperrt: boolean
@@ -33,6 +59,7 @@ type Props = {
    */
   modellwahl?: React.ReactNode
   rollenwahl?: React.ReactNode
+  bearbeitung?: EniBearbeitung | null
 }
 
 export function EniEingabe({
@@ -47,6 +74,7 @@ export function EniEingabe({
   onAbbrechen,
   modellwahl,
   rollenwahl,
+  bearbeitung = null,
 }: Props) {
   const [text, setText] = useState('')
   const [absendeNr, setAbsendeNr] = useState(0)
@@ -74,6 +102,10 @@ export function EniEingabe({
   const diktat = useDiktat(nimmDiktat)
 
   const etwasDabei = text.trim().length > 0 || anhaenge.length > 0
+  // anhaenge bleiben beim bearbeiten, wie sie waren: neue gehen nicht dazu
+  const anhaengen = anhaengenMoeglich && !bearbeitung
+  const unveraendert = bearbeitung !== null && text.trim() === bearbeitung.original.trim()
+  const absendbar = etwasDabei && !unveraendert && !gesperrt
 
   useNeustartBlocker(etwasDabei)
 
@@ -81,6 +113,7 @@ export function EniEingabe({
     if (!vorgabe) return
     setText(vorgabe.text)
     onTextChange?.(vorgabe.text)
+    // der neue wert setzt den cursor ans ende: weitergeschrieben wird, wo der text aufhoert
     feldRef.current?.focus({ preventScroll: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [vorgabe?.nr])
@@ -95,7 +128,7 @@ export function EniEingabe({
 
   const legeVor = () => {
     const sauber = text.trim()
-    if (!etwasDabei || gesperrt) return
+    if (!absendbar) return
     if (diktat.laeuft) diktat.stoppe()
     onVorlegen(sauber)
     setText('')
@@ -119,6 +152,23 @@ export function EniEingabe({
       }}
     >
       <div className="eni-eingabe-feld rounded-[2px] border border-linie bg-flaeche transition-colors focus-within:border-kreide has-[textarea:focus-visible]:[outline:2px_solid_var(--fokus)] has-[textarea:focus-visible]:[outline-offset:3px]">
+        {bearbeitung && (
+          // form in src/index.css: haelt die klassen aus dem JS-budget
+          <div className="eni-bearbeiten">
+            <p style={{ borderColor: bearbeitung.farbe }}>
+              <b>nachricht bearbeiten</b>
+              {folgenText(bearbeitung.folgen)}
+            </p>
+            <button
+              type="button"
+              onClick={bearbeitung.onAbbrechen}
+              aria-label="bearbeiten abbrechen"
+              className="eni-eingabe-symbol flex size-11 shrink-0 items-center justify-center rounded-[2px] text-kreide-60 transition-colors hover:text-kreide"
+            >
+              <IconX size={16} />
+            </button>
+          </div>
+        )}
         <EniAnhangStreifen
           anhaenge={anhaenge}
           gesperrt={gesperrt}
@@ -126,7 +176,7 @@ export function EniEingabe({
         />
 
         <label htmlFor="eni-eingabe" className="sr-only">
-          was du ENI vorlegst
+          {bearbeitung ? 'eigene nachricht bearbeiten' : 'was du ENI vorlegst'}
         </label>
         <textarea
           id="eni-eingabe"
@@ -138,10 +188,13 @@ export function EniEingabe({
             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault()
               legeVor()
+            } else if (event.key === 'Escape' && bearbeitung) {
+              event.preventDefault()
+              bearbeitung.onAbbrechen()
             }
           }}
           onPaste={(event) => {
-            if (!anhaengenMoeglich || frei <= 0) return
+            if (!anhaengen || frei <= 0) return
             const bilder = [...event.clipboardData.files].filter((datei) =>
               erkenneArt(datei.type, datei.name) !== null
             )
@@ -149,7 +202,7 @@ export function EniEingabe({
             event.preventDefault()
             onAnhaengen(bilder.slice(0, frei))
           }}
-          placeholder="sag es gerade heraus"
+          placeholder={bearbeitung ? 'nachricht bearbeiten' : 'sag es gerade heraus'}
           enterKeyHint="send"
           data-ring="rahmen"
           autoComplete="off"
@@ -157,7 +210,7 @@ export function EniEingabe({
         />
 
         <div className="eni-eingabe-werkzeuge @container relative flex items-center gap-1 px-1.5 pb-1">
-          {anhaengenMoeglich && (
+          {anhaengen && (
             <>
               <input
                 ref={dateiRef}
@@ -239,11 +292,11 @@ export function EniEingabe({
               type="submit"
               whileTap={{ scale: 0.96 }}
               transition={STEMPEL}
-              disabled={!etwasDabei || gesperrt}
-              aria-label="vorlegen"
+              disabled={!absendbar}
+              aria-label={bearbeitung ? 'neu absenden' : 'vorlegen'}
               className="eni-eingabe-senden flex min-h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border transition-all duration-200 disabled:border-linie disabled:bg-transparent disabled:text-kreide-52 disabled:opacity-40 disabled:shadow-none bg-kreide text-grund hover:bg-white active:bg-kreide-60 border-transparent shadow-[0_0_10px_rgba(255,255,255,0.12)]"
             >
-              <IconArrowUp size={18} />
+              {bearbeitung ? <IconCheck size={18} /> : <IconArrowUp size={18} />}
             </motion.button>
           )}
         </div>

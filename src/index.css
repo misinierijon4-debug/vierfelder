@@ -734,6 +734,48 @@ mtable[columnalign] > mtr > mtd > * {
   border-radius: 0.875rem;
   box-shadow: none;
 }
+
+/*
+ * Bearbeiten: eine Kopfzeile im Feld, mit dem Strich der eigenen Nachricht.
+ * Im Verlauf tritt zurueck, was der Haken ersetzt; die Nachricht selbst hebt
+ * sich etwas ab. Hier statt als Klassen im JS, das am Budget steht.
+ */
+.eni-bearbeiten {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding-left: 0.75rem;
+  border-bottom: 1px solid var(--linie);
+}
+.eni-bearbeiten > p {
+  flex: 1;
+  min-width: 0;
+  border-left: 2px solid;
+  padding: 0.25rem 0 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--kreide-60);
+}
+.eni-bearbeiten b {
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: var(--kreide);
+}
+[data-in-bearbeitung] {
+  background: var(--flaeche);
+}
+[data-in-bearbeitung] b {
+  font-size: 11px;
+  font-weight: 600;
+}
+[aria-label="dialog mit ENI"] > li {
+  transition: opacity 200ms;
+}
+[data-faellt-weg] {
+  opacity: 0.35;
+}
 .eni-modellwahl {
   min-height: 2.75rem;
   padding: 0.375rem;
