@@ -2319,3 +2319,52 @@ abgeschnitten, und ein schneller zweiter aufruf schreibt die antwort aus den
 bisherigen überlegungen (`supabase/functions/_shared/eniDenken.ts`). Die
 überlegungen gehen nie an den browser. Prüfung im browser:
 `scripts/check-eni-eingabe-browser.mjs`.
+
+## 56. Nachtrag: ENI macht platz (16.12.2026)
+
+Erijons wunsch, mit zwei bildschirmfotos einer stochastik-aufgabe: „der ganze
+screen ist voll“. Gezählt auf seinem Pro Max (440 × 956) blieben vom
+bildschirm rund 520 pixel für die antwort. Der rest waren kopf, ein zweiter
+kopf aus der sprungleiste, eine eigene zeile für das modell, das eingabefeld
+und darunter ein leerer streifen. Was sich geändert hat:
+
+**Der leere streifen war ein iOS-fehler.** In der homescreen-app meldet iOS
+nach dem ersten öffnen der tastatur die höhe um die statusleiste zu kurz (894
+statt 956), bis die app beendet wird. ENIs hülle endete dann 62 pixel über
+dem rand, und unter der eingabe stand fast 100 pixel nichts. Füllt das fenster
+den bildschirm in der breite, nimmt ENI jetzt die höhe des bildschirms, wenn
+höchstens 100 pixel fehlen (`fensterHoehe` in `useEniViewport.ts`); Safari
+und kleinere iPad-fenster behalten die gemeldete höhe.
+
+**Kein zweiter kopf.** Der kopf ist 44 pixel plus je vier luft statt zwölf
+und zehn. Die sprungleiste `1 2 3` schwebt rechts als pille, statt als
+streifen über die ganze breite zu kleben; sie deckt beim lesen nur ihre ecke.
+Ihre fläche ist 36 pixel hoch, die knöpfe bleiben 44.
+
+**Das modell sitzt in der werkzeugleiste.** Links anhang, diktat, rollen,
+rechts vor senden „flash · max“ — das wort, in dem sich die modelle
+unterscheiden, und die stellung des denkreglers. Ab 30rem leiste steht
+„flash · denkt max“, unter 19rem nur „max“. Der ganze name steht im menü, das
+jetzt an der rechten kante der leiste aufgeht. Die eigene zeile über dem feld
+kostete 46 pixel für eine wahl, die man selten trifft. Abschnitt 55 sagte
+„die zeile an der eingabe“; gemeint ist jetzt dieser knopf.
+
+**Weniger luft, gleiche daumen.** Das feld hat oben zwölf pixel statt
+sechzehn, die leiste darunter keine eigene oberkante mehr. Unten nimmt das
+feld acht pixel der safe-area mit, der home-indicator bleibt frei. Der knopf
+„zur neuesten antwort“ ist ein runder pfeil am rechten rand statt einer pille
+mit satz mitten auf der zeile, die man gerade liest.
+
+**Karten etwas dichter.** Ein kurzes ergebnis („x = 4“, „etwa 0,85 %“) steht
+neben seinem etikett statt darunter; ein satz mit begründung bleibt darunter.
+Die karte hat zwölf pixel polster an den seiten statt vierzehn.
+
+**Zwei fehler, die nebenbei auffielen.** Safari setzte `aligned` falsch: die
+`-webkit-right`-ausrichtung, die Chrome für die zelle braucht, gab Safari an
+die zeile darin weiter und verteilte „P(X = 1)“ über die ganze rechnung. Die
+kinder einer zelle stehen wieder links (`src/index.css`), und
+`scripts/check-eni-schule-browser.mjs` prüft mit `ENI_BROWSER=webkit`, dass
+jedes zeichen in seiner zelle steht. `0{,}03` war ein komma mit luft
+dahinter („0, 03“) und ist jetzt eine zahl. Und die sprungleiste sprang in
+Chrome nicht: jeder fokuswechsel zog die liste wieder ans ende, auch ohne
+tastatur. Das tut der viewport-hook jetzt nur noch, wenn sich die höhe ändert.

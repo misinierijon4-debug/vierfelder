@@ -2,10 +2,10 @@ import { EASE, MENUE } from '../../lib/motion'
 import type { Variants } from 'motion/react'
 
 /** von welcher ecke das menü aufgeht — dort, wo sein knopf steht */
-export type Ecke = 'oben-rechts' | 'unten-links'
+export type Ecke = 'oben-rechts' | 'unten-links' | 'unten-rechts'
 
-const ZIEHT = { 'oben-rechts': -MENUE.weg, 'unten-links': MENUE.weg } as const
-const ANKER = { 'oben-rechts': 'top right', 'unten-links': 'bottom left' } as const
+const ZIEHT = { 'oben-rechts': -MENUE.weg, 'unten-links': MENUE.weg, 'unten-rechts': MENUE.weg } as const
+const ANKER = { 'oben-rechts': 'top right', 'unten-links': 'bottom left', 'unten-rechts': 'bottom right' } as const
 
 export function ankerVon(ecke: Ecke) {
   return ANKER[ecke]

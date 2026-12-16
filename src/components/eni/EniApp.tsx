@@ -990,7 +990,12 @@ export function EniApp({
       transition={{ duration: reduziert ? 0.12 : BILDSCHIRM.dauer, ease: EASE }}
       className="fixed inset-x-0 top-0 flex h-[100dvh] flex-col overflow-hidden bg-grund"
     >
-      <header className="vollbild-safe-x shrink-0 border-b border-linie pt-[calc(var(--app-safe-top)+0.75rem)]">
+      {/*
+        Der Kopf ist so hoch wie seine Knöpfe und kein Pixel mehr: 44 plus je
+        vier Luft. Mit zwölf oben und zehn unten nahm er auf dem Telefon fast
+        so viel Platz wie zwei Zeilen Antwort.
+      */}
+      <header className="vollbild-safe-x shrink-0 border-b border-linie pt-[calc(var(--app-safe-top)+0.25rem)]">
         {/*
           Drei Zonen als Raster, nicht als justify-between: die beiden
           Aussenspalten sind gleich breit (1fr), also steht die Mittelspalte
@@ -999,7 +1004,7 @@ export function EniApp({
           links der Mitte, weil rechts vier Werkzeuge standen und links nur ein
           Rückweg.
         */}
-        <div className="mx-auto grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 pb-2.5">
+        <div className="mx-auto grid w-full max-w-[560px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 pb-1">
           {/* Ruecknavigation */}
           <motion.button
             type="button"
@@ -1127,19 +1132,26 @@ export function EniApp({
         Die Safe-Area unten IST der Abstand zum Rand — auf einem iPhone sind das
         die 34 Punkte, die Apple fuer den Home-Indicator vorsieht. Ein fester
         Wert obendrauf addiert sich dort zu 46 und schob die Eingabe sichtbar
-        vom unteren Rand weg. `max` gibt beiden ihren Fall: ohne Safe-Area die
-        zwoelf Pixel, mit Safe-Area genau sie.
+        vom unteren Rand weg. Ganz ausgeschoepft wird sie auch nicht: der
+        Strich selbst sitzt in ihren unteren zwanzig Pixeln, das Feld darf
+        acht davon nehmen. Ohne Safe-Area bleiben acht Pixel.
       */}
-      <div className="vollbild-safe-x relative shrink-0 pb-[max(0.75rem,var(--app-safe-bottom))]">
-        {weiterUnten && (
-          <button type="button" onClick={zumEnde}
-            className="absolute bottom-full left-1/2 z-10 mb-3 flex min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-linie-hell bg-flaeche px-4 text-sm font-medium text-kreide"
-          >
-            <IconArrowUp size={16} className="rotate-180" />
-            Zur neuesten Antwort
-          </button>
-        )}
-        <div className="mx-auto w-full max-w-[560px]">
+      <div className="vollbild-safe-x relative shrink-0 pb-[max(0.5rem,calc(var(--app-safe-bottom)-0.5rem))]">
+        <div className="relative mx-auto w-full max-w-[560px]">
+          {/*
+            Ein runder Knopf am rechten Rand statt einer Pille mit Satz in der
+            Mitte: die lag genau auf der Zeile, die man gerade las. Der Name
+            bleibt für den Screenreader.
+          */}
+          {weiterUnten && (
+            <button type="button" onClick={zumEnde}
+              aria-label="Zur neuesten Antwort"
+              title="zur neuesten antwort"
+              className="absolute bottom-full right-0 z-10 mb-2 flex size-11 items-center justify-center rounded-full border border-linie-hell bg-flaeche-hoch text-kreide shadow-[0_8px_20px_-8px_rgba(0,0,0,0.7)] transition-colors hover:bg-flaeche-hell"
+            >
+              <IconArrowUp size={18} className="rotate-180" />
+            </button>
+          )}
           {stimme.hinweis && <p role="status" className="pb-2 text-xs text-kreide-60">{stimme.hinweis}</p>}
           {fehler && (
             <div role="alert" aria-atomic="true" className="mb-3 max-h-[30dvh] overflow-y-auto rounded-[2px] border border-linie bg-flaeche p-3 text-kreide">

@@ -63,9 +63,14 @@ createRoot(document.getElementById('root')!).render(<App/>);`)
           const b = bounds[i]
           assert.ok(b.w >= 44 && b.h >= 44, 'jede Aktion hat mindestens 44px Trefferfläche')
           assert.ok(b.x >= 0 && b.x + b.w <= breite && b.y >= 0 && b.y + b.h <= hoehe, 'Aktion liegt im Bild')
-          if (i) assert.ok(bounds[i - 1].x + bounds[i - 1].w <= b.x, 'Aktionen überlappen nicht')
+          if (i) assert.ok(bounds[i - 1].x + bounds[i - 1].w <= b.x, `Aktionen überlappen nicht (${breite}px: ${JSON.stringify(bounds)})`)
         }
         assert.equal(await page.locator('.eni-eingabe').evaluate((el) => el.scrollWidth <= el.clientWidth), true, 'Eingabe läuft nicht über')
+        // das modell sitzt in der leiste, nicht in einer eigenen zeile darueber
+        const modell = await page.getByRole('button', { name: /modell wählen/ }).boundingBox()
+        const senden = bounds.at(-1)
+        assert.ok(modell && Math.abs(modell.y - senden.y) < 2, 'Modellwahl steht in der Werkzeugleiste')
+        assert.ok(modell.x + modell.width <= senden.x, 'Modellwahl steht vor Senden')
         await page.screenshot({ path: new URL(`eni-eingabe-${breite}-${hoehe}-${wartet ? 'antwort' : 'bereit'}.png`, bilder).pathname })
       }
     }
@@ -102,7 +107,12 @@ createRoot(document.getElementById('root')!).render(<App/>);`)
     await regler.getByRole('menuitemradio', { name: 'nachdenken: max' }).click()
     assert.equal(await regler.getByRole('menuitemradio', { name: 'nachdenken: max' }).getAttribute('aria-checked'), 'true')
     assert.equal(await page.getByText('denkt bis zu zwei minuten, für schwere aufgaben.').isVisible(), true)
-    assert.match(await page.getByRole('button', { name: /modell wählen/ }).textContent(), /· denkt max/)
+    // sichtbar ist, was in die leiste passt: „flash · max“, breit „flash · denkt max“
+    const aufDemKnopf = await page.getByRole('button', { name: /modell wählen/ }).innerText()
+    assert.match(aufDemKnopf, breite >= 1280 ? /^flash\s*·\s*denkt max$/ : breite >= 375 ? /^flash\s*·\s*max$/ : /^max$/)
+    // die lange rolle kuerzt sich, behaelt ab 375 px aber platz fuer ein wort
+    const rolle = await page.getByRole('button', { name: /Rollen wählen/ }).boundingBox()
+    if (breite >= 375) assert.ok(rolle.width >= 120, `Rolle bleibt lesbar (${breite}px: ${rolle.width}px)`)
     // die rasten blenden ihre flaeche in 150 ms um; das bild zeigt den stand danach
     await page.waitForTimeout(300)
     const flaechen = await rasten.evaluateAll((knoepfe) => knoepfe.map((k) => getComputedStyle(k).backgroundColor))
@@ -112,7 +122,7 @@ createRoot(document.getElementById('root')!).render(<App/>);`)
     assert.deepEqual(fehler, [])
     await page.close()
   }
-  console.log('PASS: 320/375/390/430/1280px, 844/460px Höhe, lange Rolle, Mikrofon, Senden/Stoppen, Entwurf, Rollenmenü und Denkregler; keine Überlappung oder JS-Fehler.')
+  console.log('PASS: 320/375/390/430/1280px, 844/460px Höhe, lange Rolle, Modell in der Leiste, Mikrofon, Senden/Stoppen, Entwurf, Rollenmenü und Denkregler; keine Überlappung oder JS-Fehler.')
 } finally {
   await browser.close()
   await unlink(harness).catch(() => {})
