@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 vi.mock('./supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { access_token: 'test-token' } }, error: null }) } } }))
-import { EniModellFehler, modellAntwort } from './eniAntwort'
+import { EniModellFehler, modellAntwort, naechsterWartestand } from './eniAntwort'
 import type { Lage } from './eniAntwort'
 const mensch = { id: 'm1', rolle: 'mensch', text: 'Hallo', erstellt: '2026-09-11' }
 function antwort(zeilen: unknown[]) {
@@ -74,7 +74,28 @@ describe('ENI client streaming protocol', () => {
     const lagen: Lage[] = []
     await modellAntwort().antworte('c1', 'Hallo', [], [], undefined, () => {}, true, (l) => lagen.push(l))
     expect(lagen.map((l) => l.schritt)).toEqual(['sucht', 'gefunden', 'denkt'])
+    expect(lagen[0]).toEqual({ schritt: 'sucht' })
     expect(lagen[1]).toEqual({ schritt: 'gefunden', quellen: [{ titel: 'Quelle', url: 'https://example.org/a' }] })
+  })
+  it('liest die suchanfragen einer recherche mit, nur als text', async () => {
+    vorbereiten(antwort([
+      { typ: 'mensch', mensch },
+      { typ: 'lage', schritt: 'sucht', fragen: ['creatine dose', 7, '  ', 'Kreatin Dosis Studie'] },
+      { typ: 'lage', schritt: 'sucht', fragen: 'kein array' },
+      { typ: 'fertig', status: 200, inhalt: { mensch, eni: { ...mensch, id: 'e1', rolle: 'eni', text: 'Hallo!' } } },
+    ]))
+    const lagen: Lage[] = []
+    await modellAntwort().antworte('c1', 'Hallo', [], [], undefined, () => {}, true, (l) => lagen.push(l))
+    expect(lagen).toEqual([{ schritt: 'sucht', fragen: ['creatine dose', 'Kreatin Dosis Studie'] }, { schritt: 'sucht' }])
+  })
+  it('sammelt beim warten jede suche und behaelt die quellen ueber eine neue runde', () => {
+    let stand = naechsterWartestand(null, { schritt: 'sucht', fragen: ['a', 'b'] })
+    stand = naechsterWartestand(stand, { schritt: 'gefunden', quellen: [{ titel: 'Q', url: 'https://example.org/q' }] })
+    stand = naechsterWartestand(stand, { schritt: 'sucht', fragen: ['b', 'c'] })
+    expect(stand).toEqual({ schritt: 'sucht', fragen: ['a', 'b', 'c'], quellen: [{ titel: 'Q', url: 'https://example.org/q' }] })
+    // ein aelterer server schickt keine fragen: dann bleibt, was da war
+    expect(naechsterWartestand(stand, { schritt: 'denkt' })).toEqual({ ...stand, schritt: 'denkt' })
+    expect(naechsterWartestand(null, { schritt: 'sucht' })).toEqual({ schritt: 'sucht', fragen: [], quellen: [] })
   })
   it('behält nach Verbindungsabbruch die gespeicherte Vorlage für einen sicheren erneuten Versuch', async () => {
     vorbereiten(antwort([{ typ: 'mensch', mensch }, { typ: 'text', text: 'Halb' }]))

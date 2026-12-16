@@ -15,9 +15,10 @@ import {
   modellAntwort,
   modellBereit,
   NACHHOLBAR,
+  naechsterWartestand,
   stimmenprobeAntwort,
 } from '../../lib/eniAntwort'
-import type { AnbieterInfo, Antwortgeber, Denkstufe, Lage, Modellstand } from '../../lib/eniAntwort'
+import type { AnbieterInfo, Antwortgeber, Denkstufe, Lage, Modellstand, Wartestand } from '../../lib/eniAntwort'
 import {
   bereiteVor,
   bildAdressen as holeBildAdressen,
@@ -84,7 +85,8 @@ const STANDARD_GEBER = (
  * mehr im systemtext sind fünf auszüge, die erst gelesen werden wollen.
  */
 const lageText = (schritt: Lage['schritt'], anzahl: number, denkstufe: Denkstufe) => {
-  if (schritt === 'sucht') return 'ENI sucht im Internet …'
+  // stehen schon quellen da, ist das die nächste runde einer recherche
+  if (schritt === 'sucht') return anzahl > 0 ? 'ENI sucht weiter …' : 'ENI sucht im Internet …'
   if (schritt === 'gefunden') return `${anzahl} ${anzahl === 1 ? 'Quelle' : 'Quellen'} gefunden`
   /*
     Auf max sind zwei Minuten Stille kein Hänger, sondern bestellt. Das soll
@@ -93,6 +95,9 @@ const lageText = (schritt: Lage['schritt'], anzahl: number, denkstufe: Denkstufe
   if (denkstufe === 'max') return anzahl > 0 ? 'ENI liest und denkt gründlich nach …' : 'ENI denkt gründlich nach …'
   return anzahl > 0 ? 'ENI liest und denkt nach …' : 'ENI denkt nach …'
 }
+
+/** so viele gefundene quellen stehen beim warten über der eingabe */
+const ANGEZEIGTE_QUELLEN = 6
 
 /**
  * Welche Raste bei diesem Anbieter wirklich gilt. Die Function rechnet
@@ -179,7 +184,7 @@ export function EniApp({
    * satz liegt die denkzeit, und die ist mit vordenken die längste stille im
    * ganzen ablauf.
    */
-  const [lage, setLage] = useState<{ schritt: Lage['schritt']; quellen: Array<{ titel: string; url: string }> } | null>(null)
+  const [lage, setLage] = useState<Wartestand | null>(null)
   const [wahlOffen, setWahlOffen] = useState(false)
   const [menueOffen, setMenueOffen] = useState(false)
   const [vorgabe, setVorgabe] = useState<{ text: string; nr: number } | null>(null)
@@ -491,7 +496,7 @@ export function EniApp({
               }
             },
             undefined,
-            (l) => { if (!controller.signal.aborted && aktiverChatRef.current === chatId) setLage((vorher) => ({ schritt: l.schritt, quellen: l.schritt === 'gefunden' ? l.quellen : (vorher?.quellen ?? []) })) }
+            (l) => { if (!controller.signal.aborted && aktiverChatRef.current === chatId) setLage((vorher) => naechsterWartestand(vorher, l)) }
           )
 
           // Wichtig: Spaete Antworten duerfen niemals im falschen Gespraech landen!
@@ -600,10 +605,7 @@ export function EniApp({
             undefined,
             (l) => {
               if (!controller.signal.aborted && aktiverChatRef.current === chatId) {
-                setLage((vorher) => ({
-                  schritt: l.schritt,
-                  quellen: l.schritt === 'gefunden' ? l.quellen : (vorher?.quellen ?? []),
-                }))
+                setLage((vorher) => naechsterWartestand(vorher, l))
               }
             }
           )
@@ -684,10 +686,7 @@ export function EniApp({
             undefined,
             (l) => {
               if (!controller.signal.aborted && aktiverChatRef.current === chatId) {
-                setLage((vorher) => ({
-                  schritt: l.schritt,
-                  quellen: l.schritt === 'gefunden' ? l.quellen : (vorher?.quellen ?? []),
-                }))
+                setLage((vorher) => naechsterWartestand(vorher, l))
               }
             }
           )
@@ -1172,13 +1171,28 @@ export function EniApp({
             Der satz dazu steht am takt im verlauf, nicht noch einmal hier.
             Was diese stelle allein hat, sind die gefundenen quellen.
           */}
-          {prueft && !teilAntwort && lage && lage.quellen.length > 0 && (
+          {/*
+            Dazu die Suchen dieser Antwort: recherchiert ENI beim Nachdenken in
+            mehreren Runden, sieht man hier, wonach er gerade sucht. Höchstens
+            sechs Titel, damit die Liste die Eingabe nicht hochschiebt.
+          */}
+          {prueft && !teilAntwort && lage && (lage.quellen.length > 0 || lage.fragen.length > 0) && (
             <div aria-hidden="true" className="pb-2 text-xs text-kreide-60">
-              <ul className="space-y-0.5">
-                {lage.quellen.map((quelle) => (
-                  <li key={quelle.url} className="truncate">· {quelle.titel}</li>
-                ))}
-              </ul>
+              {lage.fragen.length > 0 && (
+                <p className="line-clamp-2 pb-1 text-kreide-52">
+                  gesucht: {lage.fragen.map((frage) => `„${frage}“`).join(' · ')}
+                </p>
+              )}
+              {lage.quellen.length > 0 && (
+                <ul className="space-y-0.5">
+                  {lage.quellen.slice(0, ANGEZEIGTE_QUELLEN).map((quelle) => (
+                    <li key={quelle.url} className="truncate">· {quelle.titel}</li>
+                  ))}
+                  {lage.quellen.length > ANGEZEIGTE_QUELLEN && (
+                    <li>+ {lage.quellen.length - ANGEZEIGTE_QUELLEN} weitere</li>
+                  )}
+                </ul>
+              )}
             </div>
           )}
           {anhangStatus && <p role="status" aria-live="polite" className="pb-2 text-xs text-kreide-60">{anhangStatus}</p>}

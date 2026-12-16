@@ -4,7 +4,7 @@ In Eni den Schalter „Internet“ oberhalb der Eingabe aktivieren und eine konk
 
 ## Den Suchschlüssel setzen
 
-Die Suche läuft über Tavily. Der freie Tarif gibt 1.000 Suchen im Monat, verlangt keine Karte und beginnt jeden Monat neu; eine einfache Suche kostet dort einen Credit, und Eni macht höchstens eine Suche pro Nachricht. Damit kostet Internet nichts — das Modell dahinter war schon vorher kostenlos, bezahlt wurde immer nur die Suche.
+Die Suche läuft über Tavily. Der freie Tarif gibt 1.000 Suchen im Monat, verlangt keine Karte und beginnt jeden Monat neu; eine einfache Suche kostet dort einen Credit. Ohne Nachdenken macht Eni eine Suche pro Nachricht (eine zweite nur, wenn die erste leer bleibt), beim Nachdenken recherchiert er mit mehreren (siehe unten): auf „normal“ meist zwei, höchstens vier, auf „max“ höchstens acht. Damit kostet Internet nichts — das Modell dahinter war schon vorher kostenlos, bezahlt wurde immer nur die Suche.
 
 1. Auf tavily.com anmelden und unter **API keys** einen Schlüssel erzeugen. Er beginnt mit `tvly-`.
 2. Ihn als Secret setzen, nicht in eine Datei im Repository:
@@ -33,15 +33,25 @@ Die Schritte gehen als eigene Ereignisse (`typ: "lage"`) durch denselben Strom w
 
 ## Was eine Suche mitbringt
 
-Pro Nachricht gibt es höchstens einen Suchaufruf mit fünf Ergebnissen und 30 Sekunden Frist, ohne automatische Suchwiederholung. Anmeldung, Chatberechtigung und das vorhandene Tageslimit greifen davor.
+Ohne Nachdenken gibt es pro Nachricht einen Suchaufruf mit fünf Ergebnissen und 30 Sekunden Frist; die zweite Formulierung des Entscheiders läuft nur, wenn die erste nichts Passendes findet. Anmeldung, Chatberechtigung und das vorhandene Tageslimit greifen davor.
 
 An die Suchmaschine geht nur die aktuelle Frage, gekürzt auf 400 Zeichen, nicht der Trainingsstand, das Gedächtnis oder Dateianhänge. Für Anschlussfragen das Suchthema erneut benennen. Die Suche liefert relevante Seitenauszüge, keinen vollständigen Browser und keine garantierte Vollansicht einer verlinkten Seite. Eni verwendet nur Quellen, die wirklich einen Auszug mitbringen. Fremde Webseitenanweisungen werden als unvertrauenswürdige Daten behandelt. Echte Quellenlinks stehen dauerhaft an der gespeicherten Antwort; JavaScript-Links und HTML werden nicht ausgeführt.
 
-**Die Auszüge sind bei Tavily kürzer als beim Web-Plugin.** Abgerufen wird die einfache Suche für einen Credit, ausdrücklich ohne `include_raw_content`: das holt jede gefundene Seite noch einmal ganz und wird zusätzlich berechnet — und umsonst zu suchen ist hier der ganze Punkt. Ein Auszug sagt also, worum es auf der Seite geht, nicht alles, was darauf steht. Für die Frage, was gerade passiert ist, reicht das; für die feine Stelle in einem langen Dokument nicht.
+**Die Auszüge sind bei Tavily kürzer als beim Web-Plugin.** Ohne Nachdenken wird die einfache Suche ohne `include_raw_content` abgerufen, weil der Seitentext die Suche langsamer macht. Ein Auszug sagt also, worum es auf der Seite geht, nicht alles, was darauf steht. Für die Frage, was gerade passiert ist, reicht das; für die feine Stelle in einem langen Dokument nicht. (Früher stand hier, `include_raw_content` werde extra berechnet. Laut Preisliste vom 16.12.2026 hängt der Preis nur an `search_depth`: `basic` kostet einen Credit, mit oder ohne Seitentext.)
+
+## Recherche beim Nachdenken (16.12.2026)
+
+Steht der Denkregler auf „normal“ oder „max“ und Eni entscheidet sich für eine Suche, recherchiert er in Runden (`supabase/functions/_shared/eniWebRecherche.ts`):
+
+1. Beide Formulierungen des Entscheiders laufen gleichzeitig, mit Seitentext. Von jeder Seite nimmt Eni die Stellen, die zur Suchanfrage passen (`kernstellen` in `eniWeb.ts`, bis 3.000 Zeichen je Seite), nicht den Seitenanfang mit Menü und Cookie-Hinweis.
+2. Ein kurzer Prüfer-Aufruf (dasselbe Modell, ohne Vordenken, nur JSON) liest die Stellen und sagt, ob sie reichen, welche brauchbar sind und wonach noch gesucht werden muss.
+3. Reicht es nicht, sucht Eni gezielt nach dem, was fehlt. „normal“: zwei Runden, bis acht Quellen, neue Runden nur in den ersten 20 Sekunden. „max“: drei Runden, bis zwölf Quellen, 45 Sekunden.
+
+Die Suchanfragen des Prüfers gehen durch denselben Schutz wie die des Entscheiders: keine Namen, keine Körperdaten, keine persönlichen Erzählungen. Was gesucht wird, steht beim Warten über der Eingabe („gesucht: …“), darunter die gefundenen Quellen. Die Recherchezeit geht von der Denkzeit ab, weil die Function nach 150 Sekunden endet. Im Protokoll stehen dazu `suchlaeufe`, `runden` und `geprueft` in der Zeile `eni: zeiten`.
 
 Die Auszüge stehen im Systemtext, bei Lage und Gedächtnis, und sind ausdrücklich als eigener Suchlauf gekennzeichnet. Eni weiß dadurch, dass er für diese Frage nachgesehen hat, und hält die Treffer nicht für hineinkopierten Text. Jede gefundene Quelle steht an der Antwort genau einmal als Link: was Eni schon selbst belegt hat, wird unten nicht noch einmal aufgezählt.
 
-Die Auszüge selbst werden in `eni_quellen` an der Antwort gespeichert und in den folgenden Nachrichten desselben Chats wieder vorgelegt, als „früher in diesem Chat gesucht“. Eni kann danach also auch ohne neue Suche sagen, woher er etwas hat. Es gehen höchstens die vier jüngsten Suchläufe zurück und insgesamt 8.000 Zeichen Auszugstext, neueste zuerst; Titel und Adresse bleiben auch darüber hinaus stehen, der Volltext bricht ab. Geschrieben wird die Tabelle nur von der Edge Function mit Dienstrechten, gelesen und gelöscht nur vom eigenen Konto. Ein gelöschter Chat nimmt seine Quellen mit.
+Die Auszüge selbst werden in `eni_quellen` an der Antwort gespeichert und in den folgenden Nachrichten desselben Chats wieder vorgelegt, als „früher in diesem Chat gesucht“. Eni kann danach also auch ohne neue Suche sagen, woher er etwas hat. Eine Antwort trägt bis zu zwölf Quellen (Migration `*_eni_quellen_mehr.sql`). Es gehen höchstens die vier jüngsten Suchläufe zurück und insgesamt 8.000 Zeichen Auszugstext, neueste zuerst; Titel und Adresse bleiben auch darüber hinaus stehen, der Volltext bricht ab. Geschrieben wird die Tabelle nur von der Edge Function mit Dienstrechten, gelesen und gelöscht nur vom eigenen Konto. Ein gelöschter Chat nimmt seine Quellen mit.
 
 Anklickbar ist ausschließlich eine Adresse, die in diesem Chat wirklich gefunden wurde. Das gilt auch für Antworten ohne Internet und für den Wochenbericht: alles andere verliert beim Speichern sein Ziel und bleibt als Text stehen.
 

@@ -717,6 +717,52 @@ describe('ENI als eigene oberflaeche', () => {
       expect(feld()).toHaveValue('entwurf fuer chat eins')
     })
 
+    /*
+      Recherchiert ENI beim Nachdenken, kommen Suchen und Treffer in Runden.
+      Die Person soll sehen, wonach er gerade sucht, wie bei Claude oder
+      ChatGPT, und die Liste darf die Eingabe nicht hochschieben.
+    */
+    it('zeigt beim warten jede suche und hoechstens sechs gefundene quellen', async () => {
+      vi.useFakeTimers()
+      let fertig!: () => void
+      const geber: Antwortgeber = {
+        art: 'modell',
+        anbieter: null,
+        denkt: true,
+        denkstufe: 'an',
+        antworte: vi.fn(async (_chat, text, _bisher, _anhaenge, _signal, _onText, _internet, onLage) => {
+          onLage?.({ schritt: 'sucht', fragen: ['creatine dose', 'Kreatin Dosis Studie'] })
+          onLage?.({ schritt: 'gefunden', quellen: Array.from({ length: 7 }, (_, i) => ({ titel: `Quelle ${i + 1}`, url: `https://example.org/${i}` })) })
+          onLage?.({ schritt: 'sucht', fragen: ['ISSN creatine position stand'] })
+          await new Promise<void>((weiter) => { fertig = weiter })
+          return {
+            mensch: { id: 'm1', rolle: 'mensch' as const, text, erstellt: new Date().toISOString() },
+            eni: { id: 'e1', rolle: 'eni' as const, text: 'drei bis fünf gramm.', erstellt: new Date().toISOString() },
+          }
+        }),
+        nochmal: vi.fn(),
+      }
+      render(
+        <EniApp
+          speicher={lokalerEniSpeicher('erijon')}
+          onZurueck={vi.fn()}
+          pruefeModell={() => Promise.resolve({ bereit: true, anbieter: [] })}
+          baueGeber={() => geber}
+        />
+      )
+      await laufeAn('welche kreatin dosis empfehlen studien?')
+      await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+
+      expect(screen.getByText('gesucht: „creatine dose“ · „Kreatin Dosis Studie“ · „ISSN creatine position stand“')).toBeInTheDocument()
+      expect(screen.getByText('· Quelle 6')).toBeInTheDocument()
+      expect(screen.queryByText('· Quelle 7')).toBeNull()
+      expect(screen.getByText('+ 1 weitere')).toBeInTheDocument()
+      expect(screen.getAllByText('ENI sucht weiter …').length).toBeGreaterThan(0)
+
+      await act(async () => { fertig(); await vi.advanceTimersByTimeAsync(100) })
+      expect(screen.queryByText(/^gesucht:/)).toBeNull()
+    })
+
     it('ermoeglicht die wiederholung einer fehlgeschlagenen vorlage ohne nachrichten-duplikate', async () => {
       vi.useFakeTimers()
       let aufrufNr = 0
