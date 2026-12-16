@@ -334,6 +334,15 @@ const INITIAL_GZIP_BUDGET = 243 * 1024
 // (855865 Byte), gzip 246705 auf 246703 (nur Chunk-Namen).
 // Dafuer 3 KiB kontrollierter Spielraum; beide Grenzen bleiben harte
 // Buildfehler.
+// ENI recherchiert beim Nachdenken (#126): der Wartebereich zeigt jede
+// Suchanfrage und bis zu sechs Quellen; Runden, Pruefer und Seitentext laufen
+// auf dem Server. Gesamt vorher 339836 (2e6a978), nachher 340038 Byte gzip.
+// Zusammen mit #125 lief der Pages-Bau damit 75 Byte ueber 332 KiB, waehrend
+// die CI mit dem kurzen `sb_publishable_x` rund 120 Byte zu wenig mass und
+// gruen blieb. Seitdem misst die CI mit einem Platzhalter in Laenge und Zufall
+// des echten Schluessels (auf wenige Byte genau); die Zahlen hier sind so
+// gemessen, die aus #127 darunter noch mit dem kurzen. Kein eigener
+// Spielraum: die Erhoehung aus #127 deckt beides.
 // Eigene Nachricht im Eingabefeld bearbeiten statt in einem zweiten Feld im
 // Verlauf: Kopfzeile, Haken, Entwurf zur Seite legen, blasse Folgezeilen.
 // Alles im ENI-Lazy-Chunk, die Form steht in `index.css`. Gesamt vorher
