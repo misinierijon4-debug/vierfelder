@@ -2331,10 +2331,27 @@ und darunter ein leerer streifen. Was sich geändert hat:
 **Der leere streifen war ein iOS-fehler.** In der homescreen-app meldet iOS
 nach dem ersten öffnen der tastatur die höhe um die statusleiste zu kurz (894
 statt 956), bis die app beendet wird. ENIs hülle endete dann 62 pixel über
-dem rand, und unter der eingabe stand fast 100 pixel nichts. Füllt das fenster
-den bildschirm in der breite, nimmt ENI jetzt die höhe des bildschirms, wenn
-höchstens 100 pixel fehlen (`fensterHoehe` in `useEniViewport.ts`); Safari
-und kleinere iPad-fenster behalten die gemeldete höhe.
+dem rand, und unter der eingabe stand fast 100 pixel nichts: 62 vom fehler,
+dazu das polster für den home-indicator, der dort gar nicht mehr lag.
+
+Der erste versuch, die hülle einfach auf bildschirmhöhe zu ziehen, ging
+schief. iOS zeichnet unter der gemeldeten höhe nichts, die eingabe wurde bei
+894 mitten durchgeschnitten (Erijons foto vom selben tag). Jetzt gilt
+zweierlei (`useEniViewport.ts`):
+
+- Die hülle bleibt bei der gemeldeten höhe. Fehlen in der homescreen-app bei
+  voller breite höchstens 100 pixel (`verschluckteHoehe`), zieht sie das
+  fehlende von `--app-safe-bottom` ab; über der tastatur ist die variable
+  null. Die eingabe steht dann acht pixel über dem sichtbaren rand statt 26.
+- Die höhe wird zurückgeholt. iOS misst neu, wenn ein element in fensterhöhe
+  kurz `display: none` bekommt und ein layout erzwungen wird
+  ([cederhook auf dev.to](https://dev.to/cederhook/fixing-the-ios-standalone-pwa-keyboard-bug-that-shrinks-your-viewport-for-good-63d)).
+  ENI tut das mit der hülle beim öffnen, 150 ms nachdem die eingabe den fokus
+  abgegeben hat und wenn die tastatur verschwindet, aber nie, solange in ENI
+  etwas fokussiert ist. Dazwischen wird nicht gemalt; die leseposition bleibt.
+
+Safari und kleinere iPad-fenster behalten die gemeldete höhe und werden nicht
+angefasst.
 
 **Kein zweiter kopf.** Der kopf ist 44 pixel plus je vier luft statt zwölf
 und zehn. Die sprungleiste `1 2 3` schwebt rechts als pille, statt als
